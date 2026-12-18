@@ -145,5 +145,7 @@ export const ANIM_STATUS_BOUNCE_MS = 350;
 export const ANIM_HOP_MS = 400;
 export const ANIM_HOP_HEIGHT_RATIO = 0.1;
 /** 🍠 위로 피어오르는 김 한 줄의 재생 시간 / 줄 사이 시작 간격 */
-export const ANIM_STEAM_MS = 800;
-export const ANIM_STEAM_STAGGER_MS = 150;
+export const ANIM_STEAM_MS = 750;
+export const ANIM_STEAM_STAGGER_MS = 90;
+/** 김 줄 수 (🍠 폭 안에 고르게 배치) */
+export const ANIM_STEAM_COUNT = 5;

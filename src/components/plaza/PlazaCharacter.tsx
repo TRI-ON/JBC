@@ -10,6 +10,7 @@ import {
   ANIM_CHEER_FLOAT_MS,
   ANIM_HOP_HEIGHT_RATIO,
   ANIM_HOP_MS,
+  ANIM_STEAM_COUNT,
   ANIM_STEAM_MS,
   ANIM_STEAM_STAGGER_MS,
   ANIM_STATUS_BOUNCE_MS,
@@ -330,16 +331,16 @@ export default function PlazaCharacter({
             } as CSSProperties
           }
         >
-          {[0, 1, 2].map((i) => (
+          {Array.from({ length: ANIM_STEAM_COUNT }, (_, i) => (
             <span
               key={i}
               aria-hidden
               className="plaza-steam"
               style={
                 {
-                  left: `${20 + i * 30}%`,
+                  left: `${15 + (i * 70) / (ANIM_STEAM_COUNT - 1)}%`,
                   "--plaza-steam-dur": `${ANIM_STEAM_MS}ms`,
-                  animationDelay: `${ANIM_STEAM_STAGGER_MS * (i + 1)}ms`,
+                  animationDelay: `${ANIM_STEAM_STAGGER_MS * i}ms`,
                 } as CSSProperties
               }
             />

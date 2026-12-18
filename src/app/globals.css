@@ -81,17 +81,17 @@
 /* 🍠 위로 피어오르는 김 (🍠과 함께 떠오르는 요소 안에서 재생) */
 @keyframes plaza-steam {
   0% { opacity: 0; transform: translateY(0) scaleX(1); }
-  30% { opacity: 0.65; }
-  60% { transform: translateY(-0.45em) scaleX(1.4); }
-  100% { opacity: 0; transform: translateY(-0.9em) scaleX(0.9); }
+  30% { opacity: 0.9; }
+  60% { transform: translateY(-0.7em) scaleX(1.4); }
+  100% { opacity: 0; transform: translateY(-1.4em) scaleX(0.9); }
 }
 .plaza-steam {
   position: absolute;
-  bottom: 85%;
-  width: 0.12em;
-  height: 0.5em;
+  bottom: 80%;
+  width: 0.13em;
+  height: 0.8em;
   border-radius: 999px;
-  background: linear-gradient(to top, rgba(255, 255, 255, 0.85), rgba(255, 255, 255, 0));
+  background: linear-gradient(to top, rgba(255, 255, 255, 0.95), rgba(255, 255, 255, 0));
   filter: blur(0.03em);
   opacity: 0;
   animation: plaza-steam var(--plaza-steam-dur) ease-out both;
