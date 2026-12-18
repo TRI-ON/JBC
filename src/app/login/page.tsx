@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import {
@@ -13,12 +13,21 @@ type Mode = "login" | "signup";
 
 const DEFAULT_AVATAR_KEY = "default_char";
 
+function extractUsernameFromEmail(email?: string | null): string | null {
+  if (!email) return null;
+  const atIndex = email.indexOf("@");
+  if (atIndex <= 0) return null;
+  return normalizeUsername(email.slice(0, atIndex));
+}
+
 export default function LoginPage() {
   const router = useRouter();
   const supabase = createClient();
+  const authAttemptRef = useRef(0);
 
   const [checkingSession, setCheckingSession] = useState(true);
   const [userId, setUserId] = useState<string | null>(null);
+  const [hasExistingProfile, setHasExistingProfile] = useState(false);
 
   const [mode, setMode] = useState<Mode>("login");
   const [username, setUsername] = useState("");
@@ -38,33 +47,49 @@ export default function LoginPage() {
     async function init() {
       const {
         data: { user },
+        error: userError,
       } = await supabase.auth.getUser();
 
       if (!active) return;
+
+      if (userError && userError.name !== "AuthSessionMissingError") {
+        setError("세션 확인 중 오류가 발생했습니다. 새로고침해 주세요.");
+        setCheckingSession(false);
+        return;
+      }
 
       if (!user) {
         setCheckingSession(false);
         return;
       }
 
-      setUserId(user.id);
-
-      const { data: profile } = await supabase
+      const { data: profile, error: profileError } = await supabase
         .from("profiles")
-        .select("id, username, nickname")
+        .select("id, username, nickname, department")
         .eq("id", user.id)
         .maybeSingle();
 
       if (!active) return;
+
+      if (profileError) {
+        setError("프로필을 불러오지 못했습니다. 새로고침 후 다시 시도해 주세요.");
+        setCheckingSession(false);
+        return;
+      }
 
       if (profile?.nickname && profile?.username) {
         router.replace("/");
         return;
       }
 
-      if (profile?.username) {
-        setUsername(profile.username);
-      }
+      setUserId(user.id);
+      setHasExistingProfile(Boolean(profile));
+
+      const derivedUsername =
+        profile?.username ?? extractUsernameFromEmail(user.email) ?? "";
+      setUsername(derivedUsername);
+      if (profile?.nickname) setNickname(profile.nickname);
+      if (profile?.department) setDepartment(profile.department);
 
       setCheckingSession(false);
     }
@@ -89,6 +114,7 @@ export default function LoginPage() {
 
     const cleanUsername = normalizeUsername(username);
     const internalEmail = usernameToInternalEmail(cleanUsername);
+    const attemptId = ++authAttemptRef.current;
 
     setLoading(true);
 
@@ -105,31 +131,49 @@ export default function LoginPage() {
         }
         if (!data.user) throw new Error("유저 정보를 불러오지 못했습니다.");
 
-        setUserId(data.user.id);
+        // 인증 성공 즉시 비밀번호 초기화
+        setPassword("");
 
-        const { data: profile } = await supabase
+        const { data: profile, error: profileError } = await supabase
           .from("profiles")
-          .select("nickname, username")
+          .select("nickname, username, department")
           .eq("id", data.user.id)
           .maybeSingle();
+
+        // 로그아웃 등으로 이전 시도가 무효화됐으면 중단
+        if (attemptId !== authAttemptRef.current) return;
+
+        if (profileError) {
+          throw new Error(
+            "프로필 정보를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요."
+          );
+        }
 
         if (profile?.nickname && profile?.username) {
           router.replace("/");
           router.refresh();
-        } else {
-          setMessage("로그인 완료! 닉네임과 학과를 설정해 주세요.");
+          return;
         }
+
+        setUserId(data.user.id);
+        setHasExistingProfile(Boolean(profile));
+        setUsername(
+          profile?.username ?? extractUsernameFromEmail(data.user.email) ?? cleanUsername
+        );
+        if (profile?.nickname) setNickname(profile.nickname);
+        if (profile?.department) setDepartment(profile.department);
+        setMessage("로그인 완료! 닉네임과 학과를 설정해 주세요.");
       } else {
         const trimmedNickname = nickname.trim();
         if (trimmedNickname.length < 2) {
           throw new Error("닉네임은 2자 이상으로 입력해 주세요.");
         }
 
-        // 아이디 중복 선확인
+        // 아이디 중복 선확인 (밑줄(_) 와일드카드 방지를 위해 eq 사용)
         const { data: existing } = await supabase
           .from("profiles")
           .select("id")
-          .ilike("username", cleanUsername)
+          .eq("username", cleanUsername)
           .maybeSingle();
 
         if (existing) {
@@ -150,6 +194,12 @@ export default function LoginPage() {
           );
         }
 
+        // Auth 계정 생성 성공 즉시 비밀번호 초기화 및 온보딩 상태 전환
+        setPassword("");
+        setUserId(data.user.id);
+        setHasExistingProfile(false);
+        setUsername(cleanUsername);
+
         const { error: profileError } = await supabase.from("profiles").upsert(
           {
             id: data.user.id,
@@ -165,7 +215,9 @@ export default function LoginPage() {
           if (profileError.code === "23505") {
             throw new Error("이미 사용 중인 아이디 또는 닉네임입니다.");
           }
-          throw profileError;
+          throw new Error(
+            "계정은 생성되었지만 프로필 저장에 실패했습니다. 아래에서 다시 저장해 주세요."
+          );
         }
 
         router.replace("/");
@@ -200,22 +252,33 @@ export default function LoginPage() {
     setLoading(true);
 
     try {
-      const { error: upsertError } = await supabase.from("profiles").upsert(
-        {
-          id: userId,
-          username: normalizeUsername(username),
-          nickname: trimmedNickname,
-          department: department.trim() || null,
-          avatar_key: DEFAULT_AVATAR_KEY,
-        },
-        { onConflict: "id" }
-      );
+      const cleanUsername = normalizeUsername(username);
+      const trimmedDepartment = department.trim() || null;
 
-      if (upsertError) {
-        if (upsertError.code === "23505") {
+      const { error: saveError } = hasExistingProfile
+        ? await supabase
+            .from("profiles")
+            .update({
+              nickname: trimmedNickname,
+              department: trimmedDepartment,
+            })
+            .eq("id", userId)
+        : await supabase.from("profiles").upsert(
+            {
+              id: userId,
+              username: cleanUsername,
+              nickname: trimmedNickname,
+              department: trimmedDepartment,
+              avatar_key: DEFAULT_AVATAR_KEY,
+            },
+            { onConflict: "id" }
+          );
+
+      if (saveError) {
+        if (saveError.code === "23505") {
           throw new Error("이미 사용 중인 아이디 또는 닉네임입니다.");
         }
-        throw upsertError;
+        throw saveError;
       }
 
       router.replace("/");
@@ -230,8 +293,21 @@ export default function LoginPage() {
   }
 
   async function handleSignOut() {
-    await supabase.auth.signOut();
+    authAttemptRef.current += 1;
+    setError(null);
+
+    const { error: signOutError } = await supabase.auth.signOut();
+    if (signOutError) {
+      setError("로그아웃에 실패했습니다. 다시 시도해 주세요.");
+      return;
+    }
+
     setUserId(null);
+    setHasExistingProfile(false);
+    setUsername("");
+    setPassword("");
+    setNickname("");
+    setDepartment("");
     setMessage(null);
     setError(null);
   }
@@ -255,7 +331,7 @@ export default function LoginPage() {
         </h1>
         <p className="mt-1 text-sm text-neutral-500">
           {userId
-            ? "아이디와 닉네임을 마무리해 주세요."
+            ? "닉네임과 학과를 마무리해 주세요."
             : "이메일 없이 아이디와 비밀번호로 시작할 수 있어요."}
         </p>
 
@@ -308,10 +384,14 @@ export default function LoginPage() {
 
             <form onSubmit={handleAuthSubmit} className="mt-5 space-y-4">
               <div>
-                <label className="block text-sm font-medium text-neutral-700">
+                <label
+                  htmlFor="auth-username"
+                  className="block text-sm font-medium text-neutral-700"
+                >
                   아이디
                 </label>
                 <input
+                  id="auth-username"
                   type="text"
                   required
                   value={username}
@@ -322,10 +402,14 @@ export default function LoginPage() {
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-neutral-700">
+                <label
+                  htmlFor="auth-password"
+                  className="block text-sm font-medium text-neutral-700"
+                >
                   비밀번호
                 </label>
                 <input
+                  id="auth-password"
                   type="password"
                   required
                   minLength={6}
@@ -339,10 +423,14 @@ export default function LoginPage() {
               {mode === "signup" && (
                 <>
                   <div>
-                    <label className="block text-sm font-medium text-neutral-700">
+                    <label
+                      htmlFor="signup-nickname"
+                      className="block text-sm font-medium text-neutral-700"
+                    >
                       닉네임 *
                     </label>
                     <input
+                      id="signup-nickname"
                       type="text"
                       required
                       maxLength={20}
@@ -354,10 +442,14 @@ export default function LoginPage() {
                   </div>
 
                   <div>
-                    <label className="block text-sm font-medium text-neutral-700">
+                    <label
+                      htmlFor="signup-department"
+                      className="block text-sm font-medium text-neutral-700"
+                    >
                       학과 (선택)
                     </label>
                     <input
+                      id="signup-department"
                       type="text"
                       maxLength={40}
                       value={department}
@@ -385,24 +477,31 @@ export default function LoginPage() {
         ) : (
           <form onSubmit={handleOnboardingSubmit} className="mt-6 space-y-4">
             <div>
-              <label className="block text-sm font-medium text-neutral-700">
+              <label
+                htmlFor="onboarding-username"
+                className="block text-sm font-medium text-neutral-700"
+              >
                 아이디
               </label>
               <input
+                id="onboarding-username"
                 type="text"
                 required
+                readOnly
                 value={username}
-                onChange={(e) => setUsername(e.target.value)}
-                placeholder="예: jbu_fox"
-                className="mt-1 w-full rounded-lg border border-neutral-300 px-3 py-2 text-sm text-neutral-900 outline-none focus:border-amber-500"
+                className="mt-1 w-full rounded-lg border border-neutral-200 bg-neutral-100 px-3 py-2 text-sm text-neutral-600 outline-none"
               />
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-neutral-700">
+              <label
+                htmlFor="onboarding-nickname"
+                className="block text-sm font-medium text-neutral-700"
+              >
                 닉네임 *
               </label>
               <input
+                id="onboarding-nickname"
                 type="text"
                 required
                 maxLength={20}
@@ -414,10 +513,14 @@ export default function LoginPage() {
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-neutral-700">
+              <label
+                htmlFor="onboarding-department"
+                className="block text-sm font-medium text-neutral-700"
+              >
                 학과 (선택)
               </label>
               <input
+                id="onboarding-department"
                 type="text"
                 maxLength={40}
                 value={department}
