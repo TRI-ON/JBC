@@ -67,7 +67,7 @@ export default function PlazaScene({ users, myUserId, onStatusChange }: Props) {
       <div
         ref={scrollRef}
         className="absolute inset-0 overflow-x-auto overflow-y-hidden overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-        style={{ touchAction: "pan-x" }}
+        style={{ touchAction: "pan-x pinch-zoom" }}
       >
         {/* 배경과 같은 비율의 래퍼: 높이는 화면에 맞추되, 비율상 화면보다 넓으면
             가로 스크롤. PC처럼 더 넓은 화면은 가로를 꽉 채우고 세로는 가운데 기준으로 잘림.
