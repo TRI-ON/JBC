@@ -139,6 +139,12 @@ export const ANIM_TOAST_OUT_MS = 300;
 export const ANIM_CARD_POP_MS = 180;
 /** 🍠이 머리 위에서 떠올라 사라지는 시간 (보낼 때 / 받을 때 공통) */
 export const ANIM_CHEER_FLOAT_MS = 1100;
+/**
+ * 보낼 때 카드가 열려 있으면 🍠이 카드의 🍠 버튼 위치에서 시작해 카드 위로 떠오름 (🍠 글자 크기 대비 em).
+ * START: 카드 아래변에서 🍠 아래변까지 높이 / RISE: 떠오르는 높이
+ */
+export const ANIM_FLOAT_CARD_START_EM = 1.4;
+export const ANIM_FLOAT_CARD_RISE_EM = 4.5;
 /** 내 상태 아이콘이 통 튀는 시간 */
 export const ANIM_STATUS_BOUNCE_MS = 350;
 /** 응원 받는 캐릭터가 폴짝 뛰는 시간 / 점프 높이 (캐릭터 키 대비 비율) */

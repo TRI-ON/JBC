@@ -9,6 +9,8 @@ import {
 import {
   ANIM_CHEER_FLOAT_MS,
   ANIM_DROP_BOUNCE_HEIGHT_EM,
+  ANIM_FLOAT_CARD_RISE_EM,
+  ANIM_FLOAT_CARD_START_EM,
   ANIM_DROP_BOUNCE_MS,
   ANIM_DROP_FADE_IN_MS,
   ANIM_DROP_FADE_OUT_MS,
@@ -234,6 +236,78 @@ export default function PlazaCharacter({
     </>
   );
 
+  // 🍠 떠오르는 효과 (한 번만 재생). onCard=true: 열린 카드 안에서 카드의 🍠 버튼 위치에서 시작
+  // (카드보다 위에 그려짐). false: 이름표(내 캐릭터는 ▼ 포함) 위에서 시작
+  const renderCheerFloat = (onCard: boolean) => (
+          <span
+            key={floatKey}
+            aria-hidden
+            className={`${isMe ? "plaza-drop" : "plaza-float"} pointer-events-none absolute leading-none`}
+            style={
+              {
+                ...(onCard
+                  ? {
+                      // 카드의 🍠 버튼 위치(카드 아래쪽 가운데)에서 시작해 카드 위로 떠오름
+                      left: "50%",
+                      bottom: `${ANIM_FLOAT_CARD_START_EM}em`,
+                      zIndex: 1,
+                      "--float-rise": `${ANIM_FLOAT_CARD_RISE_EM}em`,
+                    }
+                  : {
+                      left: 0,
+                      bottom: `calc(${-top + LABEL_GAP_CQW}cqw + ${isMe ? 5.2 : 2.4}em)`,
+                      zIndex: PROFILE_CARD_Z_INDEX,
+                    }),
+                marginLeft: "-0.5em",
+                fontSize: onCard
+                  ? "1.6em"
+                  : `calc(max(${LABEL_MIN_FONT_PX}px, ${labelFont}cqw) * 1.6)`,
+                "--plaza-dur": `${ANIM_CHEER_FLOAT_MS}ms`,
+                "--drop-height": `${ANIM_DROP_HEIGHT_EM}em`,
+                "--drop-land": `${ANIM_DROP_LAND_MS}ms`,
+                "--drop-fade-in": `${ANIM_DROP_FADE_IN_MS}ms`,
+                "--drop-fade-out": `${ANIM_DROP_FADE_OUT_MS}ms`,
+                "--drop-fade-out-delay": `${ANIM_DROP_MS - ANIM_DROP_FADE_OUT_MS}ms`,
+              } as unknown as CSSProperties
+            }
+          >
+            {/* 안쪽: 착지 후 통 튀는 효과(내 캐릭터만). 김은 이 안에서 🍠 위에 붙음 */}
+            <span
+              className={`relative inline-block leading-none ${isMe ? "plaza-drop-land" : ""}`}
+              style={
+                {
+                  "--drop-land": `${ANIM_DROP_LAND_MS}ms`,
+                  "--drop-bounce": `${ANIM_DROP_BOUNCE_HEIGHT_EM}em`,
+                  "--drop-bounce-dur": `${ANIM_DROP_BOUNCE_MS}ms`,
+                } as CSSProperties
+              }
+            >
+            {Array.from({ length: steam.count }, (_, i) => (
+              <span
+                key={i}
+                aria-hidden
+                className="plaza-steam"
+                style={
+                  {
+                    left: `${steam.leftMinPercent + (i * (steam.leftMaxPercent - steam.leftMinPercent)) / (steam.count - 1)}%`,
+                    "--plaza-steam-dur": `${steam.durationMs}ms`,
+                    "--steam-w": `${steam.widthEm}em`,
+                    "--steam-h": `${steam.heightEm}em`,
+                    "--steam-rise": `${steam.riseEm}em`,
+                    "--steam-peak": steam.peakOpacity,
+                    "--steam-alpha": steam.alpha,
+                    "--steam-bottom": `${steam.bottomPercent}%`,
+                    animationDelay: `${(isMe ? ANIM_DROP_LAND_MS : 0) + steam.startDelayMs + steam.staggerMs * i}ms`,
+                  } as CSSProperties
+                }
+              />
+            ))}
+            🍠
+            </span>
+          </span>
+  );
+  const floatOnCard = cardOpen && !isMe;
+
   // 앵커(발밑/엉덩이)가 좌석 좌표에 오는 0×0 기준점. 자체 stacking context 없음 →
   // 자식들이 광장 전체에서 y 순서로 겹침(스프라이트 z, 이름표 z+1). 내 이름표만 맨 위.
   return (
@@ -330,63 +404,8 @@ export default function PlazaCharacter({
         </span>
       </button>
 
-      {/* 🍠 떠오르는 효과: 이름표(내 캐릭터는 ▼ 포함) 위에서 시작, 한 번만 재생 */}
-      {floatKey != null && (
-        <span
-          key={floatKey}
-          aria-hidden
-          className={`${isMe ? "plaza-drop" : "plaza-float"} pointer-events-none absolute leading-none`}
-          style={
-            {
-              left: 0,
-              bottom: `calc(${-top + LABEL_GAP_CQW}cqw + ${isMe ? 5.2 : 2.4}em)`,
-              marginLeft: "-0.5em",
-              fontSize: `calc(max(${LABEL_MIN_FONT_PX}px, ${labelFont}cqw) * 1.6)`,
-              zIndex: PROFILE_CARD_Z_INDEX,
-              "--plaza-dur": `${ANIM_CHEER_FLOAT_MS}ms`,
-              "--drop-height": `${ANIM_DROP_HEIGHT_EM}em`,
-              "--drop-land": `${ANIM_DROP_LAND_MS}ms`,
-              "--drop-fade-in": `${ANIM_DROP_FADE_IN_MS}ms`,
-              "--drop-fade-out": `${ANIM_DROP_FADE_OUT_MS}ms`,
-              "--drop-fade-out-delay": `${ANIM_DROP_MS - ANIM_DROP_FADE_OUT_MS}ms`,
-            } as CSSProperties
-          }
-        >
-          {/* 안쪽: 착지 후 통 튀는 효과(내 캐릭터만). 김은 이 안에서 🍠 위에 붙음 */}
-          <span
-            className={`relative inline-block leading-none ${isMe ? "plaza-drop-land" : ""}`}
-            style={
-              {
-                "--drop-land": `${ANIM_DROP_LAND_MS}ms`,
-                "--drop-bounce": `${ANIM_DROP_BOUNCE_HEIGHT_EM}em`,
-                "--drop-bounce-dur": `${ANIM_DROP_BOUNCE_MS}ms`,
-              } as CSSProperties
-            }
-          >
-          {Array.from({ length: steam.count }, (_, i) => (
-            <span
-              key={i}
-              aria-hidden
-              className="plaza-steam"
-              style={
-                {
-                  left: `${steam.leftMinPercent + (i * (steam.leftMaxPercent - steam.leftMinPercent)) / (steam.count - 1)}%`,
-                  "--plaza-steam-dur": `${steam.durationMs}ms`,
-                  "--steam-w": `${steam.widthEm}em`,
-                  "--steam-h": `${steam.heightEm}em`,
-                  "--steam-rise": `${steam.riseEm}em`,
-                  "--steam-peak": steam.peakOpacity,
-                  "--steam-alpha": steam.alpha,
-                  "--steam-bottom": `${steam.bottomPercent}%`,
-                  animationDelay: `${(isMe ? ANIM_DROP_LAND_MS : 0) + steam.startDelayMs + steam.staggerMs * i}ms`,
-                } as CSSProperties
-              }
-            />
-          ))}
-          🍠
-          </span>
-        </span>
-      )}
+      {/* 🍠 떠오르는 효과: 카드가 열려 있으면(보내는 쪽) 카드 안에서, 아니면 이름표 위에서 시작 */}
+      {floatKey != null && !floatOnCard && renderCheerFloat(false)}
 
       {/* 프로필 카드: 버튼 안에 버튼을 넣을 수 없어서 형제로 둠.
           이름표와 같은 위치·글자 크기의 상자 안에서 [카드 → 보이지 않는 이름표 복제] 순으로 쌓아서,
@@ -405,6 +424,7 @@ export default function PlazaCharacter({
           }}
         >
           <div
+            className="relative"
             style={{
               marginBottom: `${CARD_TAIL_HEIGHT_EM + CARD_TAIL_GAP_EM}em`,
             }}
@@ -416,6 +436,7 @@ export default function PlazaCharacter({
               justSent={justSent}
               onCheer={onCheer}
             />
+            {floatKey != null && floatOnCard && renderCheerFloat(true)}
           </div>
           <div
             aria-hidden
