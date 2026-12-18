@@ -131,7 +131,7 @@ export default function PlazaScene({ users, myUserId, onStatusChange }: Props) {
                 color: active ? UI_ACCENT_TEXT : undefined,
               }}
             >
-              <span style={{ color: opt.color }}>{opt.icon}</span>
+              <span>{opt.icon}</span>
               {opt.label}
             </button>
           );

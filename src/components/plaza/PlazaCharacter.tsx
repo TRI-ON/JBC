@@ -31,7 +31,7 @@ import {
   SHADOW_MIN_OPACITY,
   SHADOW_OPACITY,
   SHADOW_WIDTH_RATIO,
-  STATUS_DOT_SIZE_EM,
+  STATUS_ICON_SIZE_EM,
   UI_ACCENT,
   UI_ACCENT_LABEL_BG,
   UI_LABEL_BG,
@@ -194,15 +194,13 @@ export default function PlazaCharacter({ user, seat, isMe }: Props) {
         >
           <span className="flex items-center gap-[0.3em] font-semibold leading-tight">
             <span
+              role="img"
               aria-label={status.label}
-              className="inline-block shrink-0 rounded-full"
-              style={{
-                width: `${STATUS_DOT_SIZE_EM}em`,
-                height: `${STATUS_DOT_SIZE_EM}em`,
-                background: status.color,
-                boxShadow: "0 0 0 0.08em rgba(255,255,255,0.7)",
-              }}
-            />
+              className="shrink-0 leading-none"
+              style={{ fontSize: `${STATUS_ICON_SIZE_EM}em` }}
+            >
+              {status.icon}
+            </span>
             {user.nickname}
           </span>
           {showDepartment && (

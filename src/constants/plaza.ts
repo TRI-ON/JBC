@@ -10,14 +10,12 @@ export const PLAZA_BACKGROUND = {
 export const PLAZA_STATUS_OPTIONS: ReadonlyArray<{
   value: PlazaStatus;
   label: string;
-  /** 상태 점 모양 */
+  /** 이모지 아이콘 (이름표와 버튼에 공통 사용) */
   icon: string;
-  /** 상태 점 색 (채도 낮은 파스텔) */
-  color: string;
 }> = [
-  { value: "status1", label: "상태1", icon: "●", color: "#6fae7b" },
-  { value: "status2", label: "상태2", icon: "●", color: "#e0bb55" },
-  { value: "status3", label: "상태3", icon: "●", color: "#d27770" },
+  { value: "study", label: "공부 중", icon: "📖" },
+  { value: "assignment", label: "과제 중", icon: "📝" },
+  { value: "rest", label: "쉬는 중", icon: "☕" },
 ];
 
 export const PLAZA_STATUS_MAP = Object.fromEntries(
@@ -71,8 +69,8 @@ export const LABEL_PERSPECTIVE_FACTOR = 1;
 export const LABEL_MIN_RATIO = 0.6;
 /** 머리 꼭대기와 이름표(내 캐릭터는 ▼ 포함) 아래쪽 사이 간격 (배경 가로 대비 %, 모든 캐릭터 동일) */
 export const LABEL_GAP_CQW = 0.4;
-/** 이름표 상태 점 지름 (이름표 글자 크기 대비 em) */
-export const STATUS_DOT_SIZE_EM = 0.95;
+/** 이름표 상태 아이콘 크기 (이름표 글자 크기 대비 em) */
+export const STATUS_ICON_SIZE_EM = 1;
 
 // ─────────────── 색감 (차분하게) ───────────────
 
