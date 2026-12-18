@@ -141,3 +141,9 @@ export const ANIM_CARD_POP_MS = 180;
 export const ANIM_CHEER_FLOAT_MS = 1100;
 /** 내 상태 아이콘이 통 튀는 시간 */
 export const ANIM_STATUS_BOUNCE_MS = 350;
+/** 응원 받는 캐릭터가 폴짝 뛰는 시간 / 점프 높이 (캐릭터 키 대비 비율) */
+export const ANIM_HOP_MS = 400;
+export const ANIM_HOP_HEIGHT_RATIO = 0.1;
+/** 🍠 위로 피어오르는 김 한 줄의 재생 시간 / 줄 사이 시작 간격 */
+export const ANIM_STEAM_MS = 800;
+export const ANIM_STEAM_STAGGER_MS = 150;

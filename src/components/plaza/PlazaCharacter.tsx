@@ -8,6 +8,10 @@ import {
 } from "@/constants/characters";
 import {
   ANIM_CHEER_FLOAT_MS,
+  ANIM_HOP_HEIGHT_RATIO,
+  ANIM_HOP_MS,
+  ANIM_STEAM_MS,
+  ANIM_STEAM_STAGGER_MS,
   ANIM_STATUS_BOUNCE_MS,
   CARD_TAIL_GAP_EM,
   CARD_TAIL_HEIGHT_EM,
@@ -152,6 +156,15 @@ export default function PlazaCharacter({
     Math.max(LABEL_MIN_RATIO, 1 + (scale - 1) * LABEL_PERSPECTIVE_FACTOR);
   const z = Math.round(seat.y * 20); // 20배: 이름표가 z+1이라 다음 캐릭터와 안 겹치게
 
+  // 응원을 받는(보내는 쪽에서 보면 받는) 캐릭터: 🍠 효과 키가 새로 바뀔 때마다 한 번 폴짝
+  const [prevFloatKey, setPrevFloatKey] = useState(floatKey);
+  const [hopCount, setHopCount] = useState(0);
+  if (prevFloatKey !== floatKey) {
+    setPrevFloatKey(floatKey);
+    if (floatKey != null) setHopCount((c) => c + 1);
+  }
+  const hopParity = hopCount === 0 ? "" : hopCount % 2 ? "a" : "b";
+
   // 내 상태가 바뀌면 이름표 아이콘이 한 번 통 튐 (처음 나타날 때는 제외)
   const [prevStatus, setPrevStatus] = useState(user.status);
   const [bounceKey, setBounceKey] = useState(0);
@@ -219,15 +232,16 @@ export default function PlazaCharacter({
       {/* 발밑 그림자: 가운데 진하고 가장자리 흐림 */}
       <div
         aria-hidden
-        className="absolute rounded-[50%]"
+        className={`absolute rounded-[50%] ${hopParity ? `plaza-shadow-${hopParity}` : ""}`}
         style={{
+          "--plaza-hop-dur": `${ANIM_HOP_MS}ms`,
           width: `${shadowW}cqw`,
           height: `${shadowW * SHADOW_ASPECT}cqw`,
           left: `${-shadowW / 2}cqw`,
           top: `${feetY - (shadowW * SHADOW_ASPECT) / 2}cqw`,
           background: `radial-gradient(ellipse at center, rgba(0,0,0,${shadowOpacity}) 0%, rgba(0,0,0,${shadowOpacity * 0.5}) 50%, rgba(0,0,0,0) 100%)`,
           zIndex: z - 1,
-        }}
+        } as CSSProperties}
       />
       {/* 내 캐릭터 발밑 링 */}
       {isMe && (
@@ -266,15 +280,17 @@ export default function PlazaCharacter({
           height={sprite.height}
           alt=""
           draggable={false}
-          className="absolute max-w-none select-none"
+          className={`absolute max-w-none select-none ${hopParity ? `plaza-hop-${hopParity}` : ""}`}
           style={{
+            "--plaza-hop-dur": `${ANIM_HOP_MS}ms`,
+            "--plaza-hop-height": `${h * ANIM_HOP_HEIGHT_RATIO}cqw`,
             width: `${w}cqw`,
             height: `${h}cqw`,
             left: `${-w / 2}cqw`,
             top: `${top}cqw`,
             filter,
             zIndex: z,
-          }}
+          } as CSSProperties}
         />
 
         {/* 머리 위: (내 표시) + 닉네임 + 학과 + 상태.
@@ -314,6 +330,20 @@ export default function PlazaCharacter({
             } as CSSProperties
           }
         >
+          {[0, 1, 2].map((i) => (
+            <span
+              key={i}
+              aria-hidden
+              className="plaza-steam"
+              style={
+                {
+                  left: `${20 + i * 30}%`,
+                  "--plaza-steam-dur": `${ANIM_STEAM_MS}ms`,
+                  animationDelay: `${ANIM_STEAM_STAGGER_MS * (i + 1)}ms`,
+                } as CSSProperties
+              }
+            />
+          ))}
           🍠
         </span>
       )}
