@@ -35,12 +35,12 @@ export default function PlazaCheerToast({ cheers, onShown }: Props) {
     <div
       role="status"
       aria-live="polite"
-      className="pointer-events-none absolute inset-x-0 top-0 z-[10001] flex justify-center px-4 pt-[max(1rem,env(safe-area-inset-top))]"
+      className="pointer-events-none absolute inset-x-0 top-0 z-[10001] flex justify-center px-4 pt-[max(1.75rem,calc(env(safe-area-inset-top)+0.75rem))]"
     >
       {current && (
         <div
           key={current.id}
-          className="max-w-full rounded-full bg-[rgba(35,27,22,0.88)] px-4 py-2 text-sm font-medium text-white shadow-lg backdrop-blur"
+          className="max-w-full rounded-full bg-[rgba(35,27,22,0.88)] px-[1.125rem] py-[0.55rem] text-base font-medium text-white shadow-lg backdrop-blur"
         >
           {formatCheerMessage(current)}
         </div>
