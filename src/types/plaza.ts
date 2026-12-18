@@ -6,10 +6,12 @@ export type PlazaStatus = "study" | "assignment" | "rest";
 export interface PlazaUser {
   userId: string;
   nickname: string;
-  department: string;
+  /** 학과 없음 허용 */
+  department: string | null;
   /** seats.ts의 id */
   seatId: Seat["id"];
-  status: PlazaStatus;
+  /** 입장 직후 상태 없음(null) 허용 */
+  status: PlazaStatus | null;
   /** 접속 시각 (ms, Date.now()) */
   joinedAt: number;
   /** 현재 자리에 앉은 시각 (ms, Date.now()) */

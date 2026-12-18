@@ -72,12 +72,13 @@ export default function PlazaCharacter({ user, seat, isMe }: Props) {
   const sprite = getCharacterSprite(seat);
   const scale = perspectiveScale(seat.y);
   const light = fireLight(seat.x, seat.y);
-  const status = PLAZA_STATUS_MAP[user.status];
+  const status = user.status ? PLAZA_STATUS_MAP[user.status] : null;
+  const department = user.department?.trim() || null;
   // 학과 표시: PC는 마우스 올리면, 모바일은 캐릭터를 누르면(다시 누르면 닫힘)
   const [hovered, setHovered] = useState(false);
   const [pinned, setPinned] = useState(false);
   const [focused, setFocused] = useState(false);
-  const showDepartment = hovered || pinned || focused;
+  const showDepartment = (hovered || pinned || focused) && department !== null;
   const hoverHandlers = {
     onPointerEnter: (e: React.PointerEvent) => {
       if (e.pointerType === "mouse") setHovered(true);
@@ -221,19 +222,26 @@ export default function PlazaCharacter({ user, seat, isMe }: Props) {
             style={{ background: isMe ? UI_ACCENT_LABEL_BG : UI_LABEL_BG }}
           >
             <span className="flex items-center gap-[0.3em] font-semibold leading-tight">
-              <span
-                aria-hidden
-                className="shrink-0 leading-none"
-                style={{ fontSize: `${STATUS_ICON_SIZE_EM}em` }}
-              >
-                {status.icon}
-              </span>
-              <span className="sr-only">{status.label}</span>
+              {status && (
+                <>
+                  <span
+                    aria-hidden
+
+                    className="shrink-0 leading-none"
+
+                    style={{ fontSize: `${STATUS_ICON_SIZE_EM}em` }}
+                  >
+                    {status.icon}
+                  </span>
+
+                  <span className="sr-only">{status.label}</span>
+                </>
+              )}
               {user.nickname}
             </span>
             {showDepartment && (
               <span className="text-[0.8em] leading-tight opacity-85">
-                {user.department}
+                {department}
               </span>
             )}
           </span>
