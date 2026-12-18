@@ -1,6 +1,6 @@
 "use client";
 
-import { useLayoutEffect, useRef } from "react";
+import { useLayoutEffect, useRef, type CSSProperties } from "react";
 import Image from "next/image";
 import {
   BACKGROUND_BRIGHTNESS,
@@ -9,6 +9,9 @@ import {
   UI_ACCENT,
   UI_ACCENT_TEXT,
   UI_BUTTON_BG,
+  SPOTLIGHT_CLEAR_CQW,
+  SPOTLIGHT_FADE_CQW,
+  SPOTLIGHT_STRENGTH,
   VIGNETTE_CLEAR_PERCENT,
   VIGNETTE_STRENGTH,
   PLAZA_CAMPFIRE,
@@ -52,12 +55,15 @@ export default function PlazaScene({ users, myUserId, onStatusChange }: Props) {
             캐릭터 좌표(%)가 배경과 항상 같은 지점에 붙음 */}
         <div
           className="relative shrink-0"
-          style={{
-            width: `max(100vw, calc(100dvh * ${BG_W} / ${BG_H}))`,
-            aspectRatio: `${BG_W} / ${BG_H}`,
-            top: `calc((100dvh - max(100vw, calc(100dvh * ${BG_W} / ${BG_H})) * ${BG_H} / ${BG_W}) / 2)`,
-            containerType: "inline-size",
-          }}
+          style={
+            {
+              "--plaza-w": `max(100vw, calc(100dvh * ${BG_W} / ${BG_H}))`,
+              width: "var(--plaza-w)",
+              aspectRatio: `${BG_W} / ${BG_H}`,
+              top: `calc((100dvh - var(--plaza-w) * ${BG_H} / ${BG_W}) / 2)`,
+              containerType: "inline-size",
+            } as CSSProperties
+          }
         >
           <Image
             src={PLAZA_BACKGROUND.src}
@@ -71,6 +77,29 @@ export default function PlazaScene({ users, myUserId, onStatusChange }: Props) {
               filter: `saturate(${BACKGROUND_SATURATE}) brightness(${BACKGROUND_BRIGHTNESS})`,
             }}
           />
+          {/* 어둠 오버레이 (배경에만 적용: 캐릭터보다 아래 레이어) */}
+          {/* 1) 모닥불 스포트라이트: 모닥불 주변은 투명, 멀어질수록 어둡게 */}
+          <div
+            aria-hidden
+            className="pointer-events-none absolute inset-0"
+            style={{
+              background: `radial-gradient(circle at ${PLAZA_CAMPFIRE.x}% ${PLAZA_CAMPFIRE.y}%, transparent ${SPOTLIGHT_CLEAR_CQW}cqw, rgba(0,0,0,${SPOTLIGHT_STRENGTH}) ${SPOTLIGHT_FADE_CQW}cqw)`,
+            }}
+          />
+          {/* 2) 화면 가장자리 비네트: 가로 스크롤에도 화면 가장자리에 머물도록 sticky */}
+          <div
+            aria-hidden
+            className="pointer-events-none sticky left-0 z-[1] h-0"
+            style={{ width: "100vw" }}
+          >
+            <div
+              className="absolute left-0 w-screen h-dvh"
+              style={{
+                top: `calc((var(--plaza-w) * ${BG_H} / ${BG_W} - 100dvh) / 2)`,
+                background: `radial-gradient(ellipse at center, transparent ${VIGNETTE_CLEAR_PERCENT}%, rgba(0,0,0,${VIGNETTE_STRENGTH}) 100%)`,
+              }}
+            />
+          </div>
           {users.map((user) => {
             const seat = SEAT_BY_ID.get(user.seatId);
             if (!seat) return null;
@@ -85,15 +114,6 @@ export default function PlazaScene({ users, myUserId, onStatusChange }: Props) {
           })}
         </div>
       </div>
-
-      {/* 비네트: 화면 가장자리만 살짝 어둡게 (스크롤과 무관) */}
-      <div
-        aria-hidden
-        className="pointer-events-none absolute inset-0"
-        style={{
-          background: `radial-gradient(ellipse at center, transparent ${VIGNETTE_CLEAR_PERCENT}%, rgba(0,0,0,${VIGNETTE_STRENGTH}) 100%)`,
-        }}
-      />
 
       {/* 하단 상태 버튼 (스크롤과 무관하게 화면 하단 고정) */}
       <div className="absolute inset-x-0 bottom-0 z-[10000] flex justify-center gap-2 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3">

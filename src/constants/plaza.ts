@@ -78,8 +78,17 @@ export const STATUS_DOT_SIZE_EM = 0.95;
 export const BACKGROUND_SATURATE = 0.85;
 export const BACKGROUND_BRIGHTNESS = 0.9;
 /** 화면 가장자리 비네트 진하기 (0~1, 0 = 없음) 와 어두워지기 시작하는 반경(%) */
-export const VIGNETTE_STRENGTH = 0.35;
+export const VIGNETTE_STRENGTH = 0.25;
 export const VIGNETTE_CLEAR_PERCENT = 55;
+
+/**
+ * 모닥불 스포트라이트(배경 전용 어둠): 모닥불 중심 반경 CLEAR 안은 투명,
+ * FADE에서 STRENGTH까지 어두워짐 (단위: 광장 가로 대비 %). 비네트와 겹치면 합쳐지므로
+ * 두 세기를 같이 보고 조절 (가장자리 모서리 합산 어둠 ≈ 1 - (1-스포트)(1-비네트))
+ */
+export const SPOTLIGHT_STRENGTH = 0.28;
+export const SPOTLIGHT_CLEAR_CQW = 12;
+export const SPOTLIGHT_FADE_CQW = 55;
 
 /** UI 강조색: 내 이름표 / 내 표시 / 선택된 상태 버튼 (채도 낮은 따뜻한 베이지·앰버) */
 export const UI_ACCENT = "#d8bc8e";
