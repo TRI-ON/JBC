@@ -142,8 +142,11 @@ export const ANIM_CHEER_FLOAT_MS = 1100;
 /** 내 상태 아이콘이 통 튀는 시간 */
 export const ANIM_STATUS_BOUNCE_MS = 350;
 /** 응원 받는 캐릭터가 폴짝 뛰는 시간 / 점프 높이 (캐릭터 키 대비 비율) */
-export const ANIM_HOP_MS = 400;
-export const ANIM_HOP_HEIGHT_RATIO = 0.1;
+export const ANIM_HOP_MS = 500;
+export const ANIM_HOP_HEIGHT_RATIO = 0.15;
+/** 폴짝 납작(뛰기 직전·착지) / 길쭉(공중) 정도: 0.1 = 가로세로 10% (발바닥 기준) */
+export const ANIM_HOP_SQUASH = 0.1;
+export const ANIM_HOP_STRETCH = 0.1;
 /**
  * 🍠 받을 때(내 머리 위): 위에서 내려와 착지 → 살짝 통 튀며 멈춤 → 김 → 함께 흐려지며 사라짐.
  * 폴짝(ANIM_HOP_MS)은 착지 시점(ANIM_DROP_LAND_MS)에 맞춰 시작

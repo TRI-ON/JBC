@@ -17,6 +17,8 @@ import {
   ANIM_DROP_MS,
   ANIM_HOP_HEIGHT_RATIO,
   ANIM_HOP_MS,
+  ANIM_HOP_SQUASH,
+  ANIM_HOP_STRETCH,
   ANIM_STATUS_BOUNCE_MS,
   CARD_TAIL_GAP_EM,
   CARD_TAIL_HEIGHT_EM,
@@ -296,6 +298,9 @@ export default function PlazaCharacter({
             "--plaza-hop-dur": `${ANIM_HOP_MS}ms`,
           "--plaza-hop-delay": `${ANIM_DROP_LAND_MS}ms`,
             "--plaza-hop-height": `${h * ANIM_HOP_HEIGHT_RATIO}cqw`,
+            "--plaza-hop-squash": ANIM_HOP_SQUASH,
+            "--plaza-hop-stretch": ANIM_HOP_STRETCH,
+            transformOrigin: "50% 100%", // 발바닥 기준으로 납작·길쭉
             width: `${w}cqw`,
             height: `${h}cqw`,
             left: `${-w / 2}cqw`,

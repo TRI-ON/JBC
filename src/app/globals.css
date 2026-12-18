@@ -58,12 +58,18 @@
 /* 받는 캐릭터 폴짝 + 그림자 살짝 작아짐. 같은 키프레임 두 벌(a/b)을 번갈아 써서
    요소를 다시 만들지 않고도 매번 처음부터 재생됨 */
 @keyframes plaza-hop-a {
-  0%, 100% { transform: translateY(0); }
-  45% { transform: translateY(calc(var(--plaza-hop-height) * -1)); }
+  0% { transform: translateY(0) scale(1, 1); animation-timing-function: ease-out; }
+  15% { transform: translateY(0) scale(calc(1 + var(--plaza-hop-squash)), calc(1 - var(--plaza-hop-squash))); animation-timing-function: ease-out; }
+  45% { transform: translateY(calc(var(--plaza-hop-height) * -1)) scale(calc(1 - var(--plaza-hop-stretch)), calc(1 + var(--plaza-hop-stretch))); animation-timing-function: ease-in; }
+  75% { transform: translateY(0) scale(calc(1 + var(--plaza-hop-squash)), calc(1 - var(--plaza-hop-squash))); animation-timing-function: ease-out; }
+  100% { transform: translateY(0) scale(1, 1); }
 }
 @keyframes plaza-hop-b {
-  0%, 100% { transform: translateY(0); }
-  45% { transform: translateY(calc(var(--plaza-hop-height) * -1)); }
+  0% { transform: translateY(0) scale(1, 1); animation-timing-function: ease-out; }
+  15% { transform: translateY(0) scale(calc(1 + var(--plaza-hop-squash)), calc(1 - var(--plaza-hop-squash))); animation-timing-function: ease-out; }
+  45% { transform: translateY(calc(var(--plaza-hop-height) * -1)) scale(calc(1 - var(--plaza-hop-stretch)), calc(1 + var(--plaza-hop-stretch))); animation-timing-function: ease-in; }
+  75% { transform: translateY(0) scale(calc(1 + var(--plaza-hop-squash)), calc(1 - var(--plaza-hop-squash))); animation-timing-function: ease-out; }
+  100% { transform: translateY(0) scale(1, 1); }
 }
 @keyframes plaza-shadow-a {
   0%, 100% { transform: scale(1); }
