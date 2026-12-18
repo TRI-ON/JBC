@@ -21,6 +21,9 @@ export const PLAZA_STATUS_MAP = Object.fromEntries(
   PLAZA_STATUS_OPTIONS.map((o) => [o.value, o]),
 ) as Record<PlazaStatus, (typeof PLAZA_STATUS_OPTIONS)[number]>;
 
+/** 모닥불 중심의 가로 위치 (배경 가로 대비 %) — 모바일 첫 스크롤 위치 기준 */
+export const PLAZA_CAMPFIRE_X_PERCENT = 50;
+
 /** 캐릭터 가로 크기 (배경 가로 대비 %) */
 export const CHARACTER_WIDTH_PERCENT = 5;
 
