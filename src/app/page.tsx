@@ -1,8 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import PlazaScene from "@/components/plaza/PlazaScene";
-import type { PlazaStatus, PlazaUser } from "@/types/plaza";
+import type { PlazaCheer, PlazaStatus, PlazaUser } from "@/types/plaza";
 
 const MY_USER_ID = "mock-me";
 
@@ -27,8 +27,39 @@ function createMockUsers(): PlazaUser[] {
   ];
 }
 
+// TODO: 실시간 담당이 Broadcast cheer 수신(targetUserId === 내 id만)으로 교체
+const MOCK_CHEERS: Array<{ delayMs: number; cheer: PlazaCheer }> = [
+  {
+    delayMs: 3000,
+    cheer: { id: "mock-cheer-1", targetUserId: MY_USER_ID, senderNickname: "모닥이", senderDepartment: "컴퓨터공학과" },
+  },
+  {
+    delayMs: 6000,
+    cheer: { id: "mock-cheer-2", targetUserId: MY_USER_ID, senderNickname: "코딩왕", senderDepartment: null },
+  },
+];
+
 export default function HomePage() {
   const [users, setUsers] = useState<PlazaUser[]>(createMockUsers);
+
+  const [cheers, setCheers] = useState<PlazaCheer[]>([]);
+
+  // 접속 몇 초 뒤 가짜 응원이 들어옴 (확인용)
+  useEffect(() => {
+    const timers = MOCK_CHEERS.map(({ delayMs, cheer }) =>
+      setTimeout(() => setCheers((prev) => [...prev, cheer]), delayMs),
+    );
+    return () => timers.forEach(clearTimeout);
+  }, []);
+
+  const handleCheerShown = (cheerId: string) => {
+    setCheers((prev) => prev.filter((c) => c.id !== cheerId));
+  };
+
+  // TODO: 실시간 담당이 Broadcast cheer 전송으로 교체
+  const handleCheer = (targetUserId: string) => {
+    console.log("cheer →", targetUserId);
+  };
 
   const handleStatusChange = (status: PlazaStatus) => {
     setUsers((prev) =>
@@ -41,6 +72,9 @@ export default function HomePage() {
       users={users}
       myUserId={MY_USER_ID}
       onStatusChange={handleStatusChange}
+      onCheer={handleCheer}
+      cheers={cheers}
+      onCheerShown={handleCheerShown}
     />
   );
 }

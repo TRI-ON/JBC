@@ -1,0 +1,50 @@
+"use client";
+
+import { useEffect, useRef } from "react";
+import { CHEER_TOAST_DURATION_MS } from "@/constants/plaza";
+import { formatCheerMessage } from "@/lib/plaza/formatCheer";
+import type { PlazaCheer } from "@/types/plaza";
+
+interface Props {
+  /** 나에게 온 응원 목록. 맨 앞 하나씩 차례로 표시 */
+  cheers: PlazaCheer[];
+  /** 표시가 끝나면 호출 (부모가 목록에서 제거) */
+  onShown: (cheerId: string) => void;
+}
+
+export default function PlazaCheerToast({ cheers, onShown }: Props) {
+  const current = cheers[0];
+  const currentId = current?.id;
+
+  // 콜백 identity가 바뀌어도 타이머가 리셋되지 않게 ref로 보관
+  const onShownRef = useRef(onShown);
+  useEffect(() => {
+    onShownRef.current = onShown;
+  }, [onShown]);
+
+  useEffect(() => {
+    if (!currentId) return;
+    const timer = setTimeout(
+      () => onShownRef.current(currentId),
+      CHEER_TOAST_DURATION_MS,
+    );
+    return () => clearTimeout(timer);
+  }, [currentId]);
+
+  return (
+    <div
+      role="status"
+      aria-live="polite"
+      className="pointer-events-none absolute inset-x-0 top-0 z-[10001] flex justify-center px-4 pt-[max(1rem,env(safe-area-inset-top))]"
+    >
+      {current && (
+        <div
+          key={current.id}
+          className="max-w-full rounded-full bg-[rgba(35,27,22,0.88)] px-4 py-2 text-sm font-medium text-white shadow-lg backdrop-blur"
+        >
+          {formatCheerMessage(current)}
+        </div>
+      )}
+    </div>
+  );
+}

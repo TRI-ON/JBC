@@ -18,3 +18,15 @@ export interface PlazaUser {
   seatedAt: number;
   tabId: string;
 }
+
+/**
+ * 나에게 온 응원(🍠). payload는 docs/schema.md의 cheer 이벤트 기준이며
+ * 보낸 사람 userId는 포함하지 않음. id는 화면 표시·제거용 (수신 측에서 부여)
+ */
+export interface PlazaCheer {
+  id: string;
+  targetUserId: string;
+  senderNickname: string;
+  /** 학과 없음 허용 */
+  senderDepartment: string | null;
+}

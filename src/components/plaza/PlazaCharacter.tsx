@@ -30,6 +30,7 @@ import {
   PLAZA_BACKGROUND,
   PLAZA_CAMPFIRE,
   PLAZA_STATUS_MAP,
+  PROFILE_CARD_Z_INDEX,
   SHADOW_ASPECT,
   SHADOW_MAX_OPACITY,
   SHADOW_MIN_OPACITY,
@@ -42,11 +43,20 @@ import {
 } from "@/constants/plaza";
 import type { Seat } from "@/constants/seats";
 import type { PlazaUser } from "@/types/plaza";
+import PlazaProfileCard from "./PlazaProfileCard";
 
 interface Props {
   user: PlazaUser;
   seat: Seat;
   isMe: boolean;
+  /** 프로필 카드가 열려 있는지 (한 번에 하나만 열리도록 부모가 관리) */
+  cardOpen: boolean;
+  onToggleCard: () => void;
+  /** 응원 쿨다운 남은 초 (0이면 보낼 수 있음) */
+  cooldownSec: number;
+  /** 방금 응원을 보냈음 (확인 문구 표시) */
+  justSent: boolean;
+  onCheer: () => void;
 }
 
 const BG_RATIO = PLAZA_BACKGROUND.height / PLAZA_BACKGROUND.width;
@@ -68,17 +78,27 @@ function fireLight(x: number, y: number) {
   return clamp01(1 - Math.hypot(dx, dy) / LIGHT_RADIUS_PERCENT);
 }
 
-export default function PlazaCharacter({ user, seat, isMe }: Props) {
+export default function PlazaCharacter({
+  user,
+  seat,
+  isMe,
+  cardOpen,
+  onToggleCard,
+  cooldownSec,
+  justSent,
+  onCheer,
+}: Props) {
   const sprite = getCharacterSprite(seat);
   const scale = perspectiveScale(seat.y);
   const light = fireLight(seat.x, seat.y);
   const status = user.status ? PLAZA_STATUS_MAP[user.status] : null;
   const department = user.department?.trim() || null;
-  // 학과 표시: PC는 마우스 올리면, 모바일은 캐릭터를 누르면(다시 누르면 닫힘)
+  // 학과 미리보기: PC는 마우스 올리면, 키보드는 포커스 시. 누르면 프로필 카드가 열림
+  // (카드에 학과가 있으므로 카드가 열려 있으면 이름표의 학과는 숨김)
   const [hovered, setHovered] = useState(false);
-  const [pinned, setPinned] = useState(false);
   const [focused, setFocused] = useState(false);
-  const showDepartment = (hovered || pinned || focused) && department !== null;
+  const showDepartment =
+    (hovered || focused) && department !== null && !cardOpen;
   const hoverHandlers = {
     onPointerEnter: (e: React.PointerEvent) => {
       if (e.pointerType === "mouse") setHovered(true);
@@ -86,8 +106,11 @@ export default function PlazaCharacter({ user, seat, isMe }: Props) {
     onPointerLeave: (e: React.PointerEvent) => {
       if (e.pointerType === "mouse") setHovered(false);
     },
-    onClick: () => setPinned((v) => !v),
-    // 키보드 포커스일 때만 표시 (마우스 클릭 포커스는 제외해야 탭 토글로 닫을 수 있음)
+    onClick: (e: React.MouseEvent) => {
+      e.stopPropagation(); // 배경 클릭(카드 닫기)으로 전파되지 않게
+      onToggleCard();
+    },
+    // 키보드 포커스일 때만 표시 (마우스 클릭 포커스는 제외)
     onFocus: (e: React.FocusEvent<HTMLButtonElement>) => {
       if (e.currentTarget.matches(":focus-visible")) setFocused(true);
     },
@@ -160,11 +183,12 @@ export default function PlazaCharacter({ user, seat, isMe }: Props) {
         />
       )}
 
-      {/* 스프라이트 + 이름표를 하나의 버튼으로 묶음: 호버/탭/키보드 포커스로 학과 표시.
+      {/* 스프라이트 + 이름표를 하나의 버튼으로 묶음: 호버/키보드 포커스로 학과 미리보기, 누르면 프로필 카드.
           버튼 자체는 static·0×0이라 stacking context를 만들지 않음 */}
       <button
         type="button"
-        aria-expanded={showDepartment}
+        data-plaza-user={user.userId}
+        aria-expanded={cardOpen}
         onPointerEnter={hoverHandlers.onPointerEnter}
         onPointerLeave={hoverHandlers.onPointerLeave}
         onClick={hoverHandlers.onClick}
@@ -247,6 +271,30 @@ export default function PlazaCharacter({ user, seat, isMe }: Props) {
           </span>
         </span>
       </button>
+
+      {/* 프로필 카드: 버튼 안에 버튼을 넣을 수 없어서 형제로 둠. 이름표(내 캐릭터는 ▼ 포함) 바로 위.
+          이름표 높이는 어림값(한 줄 약 2em, ▼ 추가 약 2.8em)이고 위쪽 고정 */}
+      {cardOpen && (
+        <div
+          onClick={(e) => e.stopPropagation()}
+          className="absolute whitespace-nowrap"
+          style={{
+            left: 0,
+            bottom: `calc(${-top + LABEL_GAP_CQW}cqw + ${isMe ? 5.2 : 2.4}em)`,
+            transform: "translateX(-50%)",
+            fontSize: `max(${LABEL_MIN_FONT_PX}px, ${labelFont}cqw)`,
+            zIndex: PROFILE_CARD_Z_INDEX,
+          }}
+        >
+          <PlazaProfileCard
+            user={user}
+            isMe={isMe}
+            cooldownSec={cooldownSec}
+            justSent={justSent}
+            onCheer={onCheer}
+          />
+        </div>
+      )}
     </div>
   );
 }

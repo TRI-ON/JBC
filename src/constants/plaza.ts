@@ -105,3 +105,16 @@ export const UI_ACCENT_LABEL_BG = "rgba(160, 125, 80, 0.55)";
 /** 일반 이름표 / 상태 버튼 배경 (더 투명하고 부드럽게) */
 export const UI_LABEL_BG = "rgba(45, 35, 30, 0.35)";
 export const UI_BUTTON_BG = "rgba(45, 35, 30, 0.45)";
+
+// ─────────────── 응원(🍠) ───────────────
+
+/** 같은 사람에게 다시 보낼 수 있을 때까지의 시간 */
+export const CHEER_COOLDOWN_MS = 30_000;
+/** 보낸 직후 카드에 "건넸어요" 확인 문구를 보여주는 시간 (쿨다운 시작 기준) */
+export const CHEER_SENT_NOTICE_MS = 2_500;
+/** 받은 응원 토스트가 떠 있는 시간 (여러 개면 차례로) */
+export const CHEER_TOAST_DURATION_MS = 3_500;
+/** 열린 프로필 카드 z-index: 내 이름표(100000)보다 위. 하단 상태 버튼은 광장 영역 밖이라 항상 카드보다 위 */
+export const PROFILE_CARD_Z_INDEX = 200000;
+/** 프로필 카드 배경 */
+export const UI_CARD_BG = "rgba(35, 27, 22, 0.88)";
