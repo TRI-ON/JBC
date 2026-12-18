@@ -43,7 +43,11 @@ export const PERSPECTIVE_Y_FAR = 49;
 export const PERSPECTIVE_Y_NEAR = 83;
 
 /** 그림자: 진하기(0~1), 가로 크기(캐릭터 가로폭 대비 배수), 세로/가로 비율 */
+/** 배율 1.0 기준 진하기. 실제는 배율을 곱하되 SHADOW_MIN_OPACITY 아래로는 안 내려감 */
 export const SHADOW_OPACITY = 0.45;
+/** 작은(먼) 캐릭터도 그림자가 보이도록 하는 최소 진하기 / 최대 진하기 */
+export const SHADOW_MIN_OPACITY = 0.4;
+export const SHADOW_MAX_OPACITY = 0.7;
 export const SHADOW_WIDTH_RATIO = 0.9;
 export const SHADOW_ASPECT = 0.28;
 
@@ -51,10 +55,13 @@ export const SHADOW_ASPECT = 0.28;
 export const LIGHT_RADIUS_PERCENT = 30;
 /** 모닥불 바로 옆 / 멀리 있을 때의 밝기 (1 = 원본) */
 export const LIGHT_BRIGHTNESS_NEAR = 1.05;
-export const LIGHT_BRIGHTNESS_FAR = 0.72;
+export const LIGHT_BRIGHTNESS_FAR = 0.85;
 /** 모닥불 바로 옆에서의 주황빛 세기 (sepia 0~1, saturate 추가분) */
 export const LIGHT_WARM_SEPIA = 0.45;
 export const LIGHT_WARM_SATURATE = 0.6;
+/** 밤 톤은 어둡게만: 채도·대비는 유지하거나 살짝 올림 (1 = 원본). 투명도는 쓰지 않음 */
+export const LIGHT_SATURATE_FAR = 1.05;
+export const LIGHT_CONTRAST = 1.05;
 
 /** 이름표 글자 크기 (배경 가로 대비 %, 원근 배율 1.0 기준) */
 export const LABEL_FONT_CQW = 0.6;

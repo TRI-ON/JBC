@@ -13,6 +13,8 @@ import {
   LABEL_PERSPECTIVE_FACTOR,
   LIGHT_BRIGHTNESS_FAR,
   LIGHT_BRIGHTNESS_NEAR,
+  LIGHT_CONTRAST,
+  LIGHT_SATURATE_FAR,
   LIGHT_RADIUS_PERCENT,
   LIGHT_WARM_SATURATE,
   LIGHT_WARM_SEPIA,
@@ -24,6 +26,8 @@ import {
   PLAZA_CAMPFIRE,
   PLAZA_STATUS_MAP,
   SHADOW_ASPECT,
+  SHADOW_MAX_OPACITY,
+  SHADOW_MIN_OPACITY,
   SHADOW_OPACITY,
   SHADOW_WIDTH_RATIO,
   STATUS_DOT_SIZE_EM,
@@ -92,9 +96,15 @@ export default function PlazaCharacter({ user, seat, isMe }: Props) {
     (LIGHT_BRIGHTNESS_NEAR - LIGHT_BRIGHTNESS_FAR) * light;
   const filter = `brightness(${brightness.toFixed(3)}) sepia(${(
     light * LIGHT_WARM_SEPIA
-  ).toFixed(3)}) saturate(${(1 + light * LIGHT_WARM_SATURATE).toFixed(3)})`;
+  ).toFixed(
+    3,
+  )}) saturate(${(LIGHT_SATURATE_FAR + light * LIGHT_WARM_SATURATE).toFixed(3)}) contrast(${LIGHT_CONTRAST})`;
 
   const shadowW = w * SHADOW_WIDTH_RATIO;
+  const shadowOpacity = Math.min(
+    SHADOW_MAX_OPACITY,
+    Math.max(SHADOW_MIN_OPACITY, SHADOW_OPACITY * scale),
+  );
   const labelFont =
     LABEL_FONT_CQW *
     Math.max(LABEL_MIN_RATIO, 1 + (scale - 1) * LABEL_PERSPECTIVE_FACTOR);
@@ -116,7 +126,7 @@ export default function PlazaCharacter({ user, seat, isMe }: Props) {
           height: `${shadowW * SHADOW_ASPECT}cqw`,
           left: `${-shadowW / 2}cqw`,
           top: `${feetY - (shadowW * SHADOW_ASPECT) / 2}cqw`,
-          background: `radial-gradient(ellipse at center, rgba(0,0,0,${SHADOW_OPACITY}) 0%, rgba(0,0,0,${SHADOW_OPACITY * 0.5}) 50%, rgba(0,0,0,0) 100%)`,
+          background: `radial-gradient(ellipse at center, rgba(0,0,0,${shadowOpacity}) 0%, rgba(0,0,0,${shadowOpacity * 0.5}) 50%, rgba(0,0,0,0) 100%)`,
           zIndex: z - 1,
         }}
       />
