@@ -31,7 +31,7 @@ export const SEATS: Seat[] = [
   { id: "bench-5", x: 42.5, y: 60.7, type: "bench", facing: "back" },
   { id: "bench-6", x: 46.1, y: 62.8, type: "bench", facing: "back" },
   { id: "bench-7", x: 54.6, y: 63.1, type: "bench", facing: "back" },
-  { id: "bench-8", x: 58, y: 60.7, type: "bench", facing: "back" },
+  { id: "bench-8", x: 58.0, y: 60.7, type: "bench", facing: "back" },
   { id: "spawn-1", x: 65.5, y: 63.2, type: "spawn" },
   { id: "spawn-2", x: 61.4, y: 68.2, type: "spawn" },
   { id: "spawn-3", x: 54.4, y: 71.1, type: "spawn" },

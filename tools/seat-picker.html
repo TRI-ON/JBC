@@ -21,12 +21,19 @@
   #pick::before, #pick::after { content: ""; position: absolute; background: #ffe600; }
   #pick::before { left: 7px; top: -6px; width: 2px; height: 26px; }
   #pick::after { top: 7px; left: -6px; height: 2px; width: 26px; }
+  #hint { position: absolute; inset: 0; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 10px; text-align: center; padding: 24px; line-height: 1.5; background: rgba(10,10,18,.62); color: #fff; font-size: clamp(18px, 2.6vw, 34px); font-weight: 600; pointer-events: none; z-index: 7; border: 4px dashed transparent; }
+  #hint small { font-size: clamp(12px, 1.2vw, 16px); font-weight: 400; color: #cfd0da; }
+  #hint.show, body.dragging #hint { display: flex; }
+  body.dragging #hint { border-color: #ffe600; background: rgba(40,40,10,.72); }
   #side { width: 340px; padding: 12px; background: #26262c; overflow: auto; border-left: 1px solid #000; }
   h1 { font-size: 15px; margin: 0 0 8px; }
   .box { background: #1b1b1f; border-radius: 6px; padding: 8px 10px; margin-bottom: 10px; }
   .big { font: 600 18px ui-monospace, Consolas, monospace; color: #ffe600; }
   button { background: #3a3a44; color: #eee; border: 0; border-radius: 4px; padding: 5px 9px; cursor: pointer; margin: 2px 2px 2px 0; }
   button:hover { background: #4b4b58; }
+  button:disabled { opacity: .4; cursor: not-allowed; }
+  button:disabled:hover { background: #3a3a44; }
+  #outNote { margin: 2px 0 6px; color: #ffb4b4; }
   textarea { width: 100%; height: 200px; background: #111; color: #cfc; border: 1px solid #333; font: 11px ui-monospace, Consolas, monospace; }
   .muted { color: #9a9aa5; }
   .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin: 0 4px 0 8px; }
@@ -38,6 +45,10 @@
   <div id="wrap" class="fit">
     <img id="bg" src="../public/sprites/bg/ground.png" alt="ground">
     <div id="pick"></div>
+    <div id="hint" role="status">
+      <div>seats.ts 불러오기 버튼을 누르거나 파일을 여기에 끌어다 놓으세요</div>
+      <small>src/constants/seats.ts</small>
+    </div>
   </div>
 </div>
 
@@ -75,17 +86,19 @@
   <div class="box">
     <div class="muted">수정된 seats.ts (복사해서 src/constants/seats.ts에 붙여넣기)</div>
     <button id="regen">출력 갱신</button><button id="copyOut">복사</button>
+    <div class="muted" id="outNote"></div>
     <textarea id="out" readonly></textarea>
   </div>
 </div>
 
 <script>
-const SEATS_URL = '../src/constants/seats.ts';
+// 자동 불러오기 후보 경로(페이지 URL 기준). 차례로 시도한다.
+const SEATS_URLS = ['../src/constants/seats.ts', '/src/constants/seats.ts', './src/constants/seats.ts', '../../src/constants/seats.ts'];
 const wrap = document.getElementById('wrap');
 const bg = document.getElementById('bg');
 const pick = document.getElementById('pick');
 let seats = [];          // {id,x,y,type,facing?}
-let header = '';         // seats.ts에서 SEATS 배열 앞부분(타입 정의 등)
+let head = '', tail = '';  // seats.ts에서 배열 [ 앞 / ] 뒤 텍스트(타입 정의·선언·as const 등). 내보낼 때 그대로 보존
 let sel = null;          // 선택된 id
 let last = null;         // 마지막 클릭 {x,y}
 
@@ -94,41 +107,124 @@ const r1 = v => Math.round(v * 10) / 10;
 
 const inRange = v => Number.isFinite(v) && v >= 0 && v <= 100;
 
-// SEATS 배열 전체를 엄격하게 파싱한다. 하나라도 어긋나면 ok:false 로 전체 거부(부분 불러오기 없음).
-// 숫자는 정수·소수만 허용 (예: 58, 12.5). 1e1, .5, 1.2.3 등은 거부.
-const SEAT_RE = /^\{\s*id:\s*"([\w-]+)"\s*,\s*x:\s*(-?\d+(?:\.\d+)?)\s*,\s*y:\s*(-?\d+(?:\.\d+)?)\s*,\s*type:\s*"(bench|spawn)"(?:\s*,\s*facing:\s*"(front|back)")?\s*\}$/;
+// ── seats.ts 파서 ─────────────────────────────────────────────
+// SEATS 배열을 작은 렉서/파서로 읽는다.
+//  · 포맷에는 관대: 줄바꿈, 주석(// /* */), 작은/큰따옴표, 객체 마지막 쉼표, 필드 순서,
+//    배열 뒤 `as const satisfies ...` 등
+//  · 값에는 엄격: 형식·범위·중복·facing 규칙에 어긋난 항목이 하나라도 있으면 파일 전체를 거부
+//    (부분 불러오기 없음). 숫자는 정수·소수만 허용(1e1, .5, 1.2.3 거부).
+class ParseError extends Error {}
+
+const lineOf = (text, i) => text.slice(0, i).split('\n').length;
+const numRe = /-?[\d.][\w.]*/y;
+const idRe = /[A-Za-z_$][\w$]*/y;
+
+// i 위치 다음의 토큰 하나를 읽는다 (공백·주석은 건너뜀)
+function lexAt(text, i) {
+  for (;;) {
+    while (i < text.length && /\s/.test(text[i])) i++;
+    if (text.startsWith('//', i)) { const e = text.indexOf('\n', i); i = e < 0 ? text.length : e + 1; continue; }
+    if (text.startsWith('/*', i)) {
+      const e = text.indexOf('*/', i + 2);
+      if (e < 0) throw new ParseError(`${lineOf(text, i)}줄: 닫히지 않은 /* 주석`);
+      i = e + 2; continue;
+    }
+    break;
+  }
+  if (i >= text.length) return { t: 'eof', i, end: i };
+  const c = text[i], line = lineOf(text, i);
+  if ('{}[],:;'.includes(c)) return { t: c, i, end: i + 1 };
+  if (c === '"' || c === "'") {
+    let j = i + 1;
+    while (j < text.length && text[j] !== c) {
+      if (text[j] === '\\' || text[j] === '\n') throw new ParseError(`${line}줄: 문자열에 이스케이프(\\)나 줄바꿈은 쓸 수 없어요`);
+      j++;
+    }
+    if (j >= text.length) throw new ParseError(`${line}줄: 닫히지 않은 문자열`);
+    return { t: 'str', v: text.slice(i + 1, j), i, end: j + 1 };
+  }
+  numRe.lastIndex = i;
+  let m = numRe.exec(text);
+  if (m) {
+    if (!/^-?\d+(\.\d+)?$/.test(m[0])) throw new ParseError(`${line}줄: 숫자 형식이 올바르지 않아요: ${m[0]} (정수·소수만 허용)`);
+    return { t: 'num', v: Number(m[0]), i, end: i + m[0].length };
+  }
+  idRe.lastIndex = i;
+  m = idRe.exec(text);
+  if (m) return { t: 'id', v: m[0], i, end: i + m[0].length };
+  throw new ParseError(`${line}줄: 해석할 수 없는 문자 "${c}"`);
+}
+
+const KEYS = ['id', 'x', 'y', 'type', 'facing'];
+const show = tk => tk.t === 'eof' ? '파일 끝' : tk.t === 'str' || tk.t === 'num' || tk.t === 'id' ? `"${tk.v}"` : `"${tk.t}"`;
 
 function parseSeats(text) {
+  const fail = msg => ({ ok: false, errors: [msg] });
   const decl = text.indexOf('export const SEATS');
-  if (decl < 0) return { ok: false, errors: ['export const SEATS 배열을 찾지 못했어요.'] };
-  const open = text.indexOf('[', text.indexOf('=', decl));
-  const close = text.lastIndexOf(']');
-  if (open < 0 || close < open) return { ok: false, errors: ['SEATS 배열의 [ ] 를 찾지 못했어요.'] };
+  if (decl < 0) return fail('export const SEATS 배열을 찾지 못했어요.');
+  const eq = text.indexOf('=', decl);
+  const open = eq < 0 ? -1 : text.indexOf('[', eq);   // 타입 표기(: Seat[])의 [ 는 = 앞이라 건너뜀
+  if (open < 0) return fail('SEATS 배열의 [ 를 찾지 못했어요.');
 
-  const body = text.slice(open + 1, close);
   const errors = [], list = [], seen = new Set();
-  const blocks = body.match(/\{[^{}]*\}/g) || [];
-  // 객체 블록과 주석·쉼표·공백을 뺀 나머지가 남아 있으면 형식이 어긋난 항목이 있는 것
-  const rest = body.replace(/\{[^{}]*\}/g, '').replace(/\/\/[^\n]*|\/\*[\s\S]*?\*\//g, '').replace(/[\s,]/g, '');
-  if (rest) errors.push(`해석할 수 없는 내용이 있어요: ${rest.slice(0, 40)}`);
+  let pos = open + 1, close = -1;
+  try {
+    for (;;) {                                   // 배열 요소: { ... }, { ... }, ...
+      let tk = lexAt(text, pos);
+      if (tk.t === ']') { close = tk.end; break; }
+      if (tk.t !== '{') throw new ParseError(`${lineOf(text, tk.i)}줄: 객체 { ... } 가 와야 하는데 ${show(tk)} 가 있어요`);
+      const startLine = lineOf(text, tk.i), obj = {};
+      pos = tk.end;
+      for (;;) {                                 // 필드: key: value, ...
+        tk = lexAt(text, pos);
+        if (tk.t === '}') { pos = tk.end; break; }
+        if (tk.t !== 'id' && tk.t !== 'str') throw new ParseError(`${lineOf(text, tk.i)}줄: 필드 이름이 와야 하는데 ${show(tk)} 가 있어요`);
+        const key = tk.v;
+        if (!KEYS.includes(key)) errors.push(`${startLine}줄 항목: 알 수 없는 필드 "${key}"`);
+        if (key in obj) errors.push(`${startLine}줄 항목: 필드 "${key}" 가 중복돼요`);
+        tk = lexAt(text, tk.end);
+        if (tk.t !== ':') throw new ParseError(`${lineOf(text, tk.i)}줄: ":" 가 와야 하는데 ${show(tk)} 가 있어요`);
+        tk = lexAt(text, tk.end);
+        if (tk.t !== 'str' && tk.t !== 'num') throw new ParseError(`${lineOf(text, tk.i)}줄: 값은 문자열이나 숫자여야 해요 (${show(tk)})`);
+        obj[key] = tk.v;
+        pos = tk.end;
+        tk = lexAt(text, pos);
+        if (tk.t === ',') pos = tk.end;           // 마지막 쉼표 허용
+        else if (tk.t !== '}') throw new ParseError(`${lineOf(text, tk.i)}줄: "," 또는 "}" 가 와야 하는데 ${show(tk)} 가 있어요`);
+      }
+      // 한 항목 검증 (오류는 모아서 한꺼번에 보여줌)
+      const name = typeof obj.id === 'string' ? obj.id : `${startLine}줄 항목`;
+      for (const k of ['id', 'x', 'y', 'type']) if (!(k in obj)) errors.push(`${name}: 필드 "${k}" 가 없어요`);
+      if (typeof obj.id === 'string' && !/^[\w-]+$/.test(obj.id)) errors.push(`${name}: id에는 영문·숫자·_·- 만 쓸 수 있어요`);
+      if ('id' in obj && typeof obj.id !== 'string') errors.push(`${name}: id는 문자열이어야 해요`);
+      for (const k of ['x', 'y']) {
+        if (k in obj && typeof obj[k] !== 'number') errors.push(`${name}: ${k}는 숫자여야 해요`);
+        else if (k in obj && !inRange(obj[k])) errors.push(`${name}: ${k}는 0~100 범위여야 해요 (${obj[k]})`);
+      }
+      if (obj.type !== undefined && obj.type !== 'bench' && obj.type !== 'spawn') errors.push(`${name}: type은 "bench" 또는 "spawn"이어야 해요`);
+      if ('facing' in obj && obj.facing !== 'front' && obj.facing !== 'back') errors.push(`${name}: facing은 "front" 또는 "back"이어야 해요`);
+      if (obj.type === 'bench' && !('facing' in obj)) errors.push(`${name}: bench에는 facing이 필요해요`);
+      if (obj.type === 'spawn' && 'facing' in obj) errors.push(`${name}: spawn에는 facing을 쓸 수 없어요`);
+      if (typeof obj.id === 'string' && typeof obj.type === 'string' && !obj.id.startsWith(obj.type + '-')) errors.push(`${name}: id는 "${obj.type}-숫자" 형식이어야 해요`);
+      if (typeof obj.id === 'string') { if (seen.has(obj.id)) errors.push(`id 중복: ${obj.id}`); seen.add(obj.id); }
+      list.push(obj);
 
-  for (const blk of blocks) {
-    const m = SEAT_RE.exec(blk);
-    const short = blk.replace(/\s+/g, ' ').slice(0, 70);
-    if (!m) { errors.push(`형식이 맞지 않는 항목: ${short}`); continue; }
-    const seat = { id: m[1], x: Number(m[2]), y: Number(m[3]), type: m[4] };
-    if (m[5]) seat.facing = m[5];
-    if (!inRange(seat.x) || !inRange(seat.y)) errors.push(`${seat.id}: x·y는 0~100 범위여야 해요 (x: ${m[2]}, y: ${m[3]})`);
-    if (seat.type === 'bench' && !seat.facing) errors.push(`${seat.id}: bench에는 facing이 필요해요`);
-    if (seat.type === 'spawn' && seat.facing) errors.push(`${seat.id}: spawn에는 facing을 쓸 수 없어요`);
-    if (!seat.id.startsWith(seat.type + '-')) errors.push(`${seat.id}: id는 "${seat.type}-숫자" 형식이어야 해요`);
-    if (seen.has(seat.id)) errors.push(`id 중복: ${seat.id}`);
-    seen.add(seat.id);
-    list.push(seat);
+      tk = lexAt(text, pos);                      // 요소 뒤: "," 또는 "]"
+      if (tk.t === ',') pos = tk.end;
+      else if (tk.t === ']') { close = tk.end; break; }
+      else throw new ParseError(`${lineOf(text, tk.i)}줄: 항목 사이에 "," 가 필요해요 (${show(tk)} 가 있어요)`);
+    }
+    // 배열 뒤: ; / as const / satisfies ... 만 허용 (그대로 보존해서 내보냄)
+    const after = lexAt(text, close);
+    if (!(after.t === 'eof' || after.t === ';' || (after.t === 'id' && (after.v === 'as' || after.v === 'satisfies'))))
+      throw new ParseError(`${lineOf(text, after.i)}줄: 배열 뒤에 해석할 수 없는 내용이 있어요 (${show(after)})`);
+  } catch (e) {
+    if (!(e instanceof ParseError)) throw e;
+    errors.push(e.message);
   }
-  if (!list.length && !errors.length) errors.push('좌표를 찾지 못했어요.');
+  if (!errors.length && !list.length) errors.push('좌표를 찾지 못했어요.');
   if (errors.length) return { ok: false, errors };
-  return { ok: true, list, header: text.slice(0, decl) };
+  return { ok: true, list, head: text.slice(0, open), tail: text.slice(close) };
 }
 
 function render() {
@@ -146,6 +242,8 @@ function render() {
   }
   $('count').textContent = seats.length;
   updateSel();
+  updateOutButtons();
+  updateHint();
   regen();
 }
 
@@ -157,10 +255,25 @@ function updateSel() {
 }
 
 function regen() {
+  if (!seats.length) return;   // 불러온 좌표가 없으면 출력하지 않음 (헤더 없는 빈 출력 방지)
   const lines = seats.map(s =>
-    `  { id: "${s.id}", x: ${s.x}, y: ${s.y}, type: "${s.type}"` +
+    `  { id: "${s.id}", x: ${s.x.toFixed(1)}, y: ${s.y.toFixed(1)}, type: "${s.type}"` +
     (s.facing ? `, facing: "${s.facing}"` : '') + ' },');
-  $('out').value = `${header}export const SEATS: Seat[] = [\n${lines.join('\n')}\n];\n`;
+  $('out').value = `${head}[\n${lines.join('\n')}\n]${tail}`;
+}
+
+// 불러온 좌표가 없으면 "출력 갱신"·"복사"를 막고 이유를 보여준다
+function updateOutButtons() {
+  const empty = seats.length === 0;
+  const why = '불러온 좌표가 없어요. 먼저 seats.ts를 불러오세요.';
+  $('regen').disabled = $('copyOut').disabled = empty;
+  $('regen').title = $('copyOut').title = empty ? why : '';
+  $('outNote').textContent = empty ? '불러온 좌표가 없어서 출력·복사를 쓸 수 없어요. 먼저 seats.ts를 불러오세요.' : '';
+}
+
+// 아직 아무것도 불러오지 않았을 때 이미지 위에 크게 안내 (자동 불러오기 진행 중에는 숨김)
+function updateHint() {
+  $('hint').classList.toggle('show', seats.length === 0 && !autoLoading);
 }
 
 const clamp100 = v => Math.min(100, Math.max(0, v));
@@ -251,7 +364,7 @@ const copy = async (text, btn) => {
   const t = btn.textContent; btn.textContent = '복사됨!'; setTimeout(() => btn.textContent = t, 900);
 };
 $('copyPos').onclick = e => last && copy(`x: ${last.x}, y: ${last.y}`, e.target);
-$('copyOut').onclick = e => copy($('out').value, e.target);
+$('copyOut').onclick = e => { if (seats.length) copy($('out').value, e.target); };
 $('regen').onclick = regen;
 
 $('toggleLabels').onclick = e => {
@@ -264,9 +377,10 @@ $('toggleFit').onclick = e => {
   e.target.textContent = wrap.classList.contains('fit') ? '원본 크기' : '화면에 맞추기';
 };
 
-// seats.ts 로드: 정적 서버면 fetch, file:// 로 열었으면 파일 선택
-// 파싱이 완전히 성공했을 때만 header 와 seats 를 함께 교체한다.
+// seats.ts 로드: 정적 서버면 후보 경로를 차례로 fetch, file:// 이면 파일 선택/드래그앤드롭
+// 파싱이 완전히 성공했을 때만 head/tail 과 seats 를 함께 교체한다.
 let loadSeq = 0;   // 가장 최근에 시작한 로드만 결과를 반영 (늦게 끝난 자동 로드가 수동 로드를 덮어쓰지 않게)
+let autoLoading = location.protocol !== 'file:';
 function loadText(text, label) {
   const res = parseSeats(text);
   if (!res.ok) {
@@ -274,27 +388,68 @@ function loadText(text, label) {
     info(`${label}: 불러오지 않았습니다 (기존 데이터 유지) → ${shown}`, true);
     return;
   }
-  header = res.header; seats = res.list; sel = null; render();
+  head = res.head; tail = res.tail; seats = res.list; sel = null; render();
   info(`불러옴: ${label}`);
+}
+async function loadFile(f) {
+  const my = ++loadSeq;
+  autoLoading = false; updateHint();
+  const text = await f.text();
+  if (my === loadSeq) loadText(text, f.name);
 }
 $('loadBtn').onclick = () => $('file').click();
 $('file').onchange = async e => {
   const f = e.target.files[0];
-  if (!f) return;
-  const my = ++loadSeq;
-  const text = await f.text();
-  if (my === loadSeq) loadText(text, f.name);
   e.target.value = '';   // 같은 파일을 다시 골라도 change 가 발생하게
+  if (f) await loadFile(f);
 };
-const NEED_FILE = '"seats.ts 불러오기"로 src/constants/seats.ts를 선택하세요.';
+
+// 드래그앤드롭 (파일을 끌어다 놓으면 불러오기)
+const hasFiles = e => e.dataTransfer && Array.from(e.dataTransfer.types || []).includes('Files');
+let dragDepth = 0;
+window.addEventListener('dragenter', e => { if (!hasFiles(e)) return; e.preventDefault(); dragDepth++; document.body.classList.add('dragging'); });
+window.addEventListener('dragover', e => { if (!hasFiles(e)) return; e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; });
+window.addEventListener('dragleave', e => {
+  if (!hasFiles(e)) return;
+  dragDepth = Math.max(0, dragDepth - 1);
+  if (!dragDepth) document.body.classList.remove('dragging');
+});
+window.addEventListener('drop', e => {
+  if (!hasFiles(e)) return;
+  e.preventDefault(); dragDepth = 0; document.body.classList.remove('dragging');
+  const f = e.dataTransfer.files[0];
+  if (f) loadFile(f);
+});
+
+const NEED_FILE = '"seats.ts 불러오기" 버튼을 누르거나 src/constants/seats.ts 파일을 화면에 끌어다 놓으세요.';
+async function autoLoad(my) {
+  const urls = [...new Set(SEATS_URLS.map(p => new URL(p, location.href).href))];
+  try {
+    for (const u of urls) {
+      try {
+        const r = await fetch(u);
+        if (my !== loadSeq) return;
+        if (!r.ok) continue;
+        const t = await r.text();
+        if (my !== loadSeq) return;
+        if (!t.includes('export const SEATS')) continue;   // 엉뚱한 응답(SPA fallback 등)은 건너뜀
+        loadText(t, 'src/constants/seats.ts');
+        return;
+      } catch { if (my !== loadSeq) return; }
+    }
+    info('seats.ts를 자동으로 찾지 못했어요 (시도한 경로: ' + urls.map(u => new URL(u).pathname).join(', ') +
+      '). 서버 루트가 저장소 루트여야 자동으로 읽어요(예: 저장소 루트에서 npx serve .). ' + NEED_FILE, true);
+  } finally {
+    if (my === loadSeq) { autoLoading = false; updateHint(); }
+  }
+}
 if (location.protocol === 'file:') {
   info('file://로 열려서 자동 로드를 건너뜁니다. ' + NEED_FILE);
 } else {
-  const my = ++loadSeq;
-  fetch(SEATS_URL).then(r => r.ok ? r.text() : Promise.reject())
-    .then(t => { if (my === loadSeq) loadText(t, 'src/constants/seats.ts'); })
-    .catch(() => { if (my === loadSeq) info('seats.ts 자동 로드 실패. ' + NEED_FILE, true); });
+  autoLoad(++loadSeq);
 }
+updateOutButtons();
+updateHint();
 </script>
 </body>
 </html>
