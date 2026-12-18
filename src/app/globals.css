@@ -1,1 +1,55 @@
 @import "tailwindcss";
+
+/* ───────── 광장 응원 애니메이션 (시간은 constants/plaza.ts에서 CSS 변수로 전달) ───────── */
+
+@keyframes plaza-toast-in {
+  from { opacity: 0; transform: translateY(-0.75rem); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes plaza-toast-out {
+  from { opacity: 1; transform: translateY(0); }
+  to { opacity: 0; transform: translateY(-0.75rem); }
+}
+@keyframes plaza-pop {
+  from { opacity: 0; transform: scale(0.85); }
+  to { opacity: 1; transform: scale(1); }
+}
+@keyframes plaza-float {
+  0% { opacity: 0; transform: translateY(0) scale(0.8); }
+  20% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(-2.6em) scale(1.1); }
+}
+@keyframes plaza-icon-bounce {
+  0% { transform: scale(1); }
+  40% { transform: scale(1.45); }
+  100% { transform: scale(1); }
+}
+
+.plaza-toast {
+  animation:
+    plaza-toast-in var(--plaza-in) ease-out both,
+    plaza-toast-out var(--plaza-out) ease-in var(--plaza-out-delay) forwards;
+}
+.plaza-pop {
+  transform-origin: 50% 100%;
+  animation: plaza-pop var(--plaza-dur) ease-out both;
+}
+.plaza-float {
+  animation: plaza-float var(--plaza-dur) ease-out both;
+}
+.plaza-icon-bounce {
+  display: inline-block;
+  animation: plaza-icon-bounce var(--plaza-dur) ease-out both;
+}
+
+/* 모션 줄이기 설정: 애니메이션 끔 (떠오르는 🍠은 아예 숨김) */
+@media (prefers-reduced-motion: reduce) {
+  .plaza-toast,
+  .plaza-pop,
+  .plaza-icon-bounce {
+    animation: none;
+  }
+  .plaza-float {
+    display: none;
+  }
+}

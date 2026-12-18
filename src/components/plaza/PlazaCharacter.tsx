@@ -1,12 +1,14 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type CSSProperties } from "react";
 import Image from "next/image";
 import {
   CHARACTER_REFERENCE_HEIGHT,
   getCharacterSprite,
 } from "@/constants/characters";
 import {
+  ANIM_CHEER_FLOAT_MS,
+  ANIM_STATUS_BOUNCE_MS,
   CARD_TAIL_GAP_EM,
   CARD_TAIL_HEIGHT_EM,
   CHARACTER_HEIGHT_PERCENT,
@@ -59,6 +61,8 @@ interface Props {
   /** 방금 응원을 보냈음 (확인 문구 표시) */
   justSent: boolean;
   onCheer: () => void;
+  /** 머리 위로 🍠이 떠오르는 효과: 값이 바뀔 때마다(키) 한 번 재생. 없으면 없음 */
+  floatKey?: string | number | null;
 }
 
 const BG_RATIO = PLAZA_BACKGROUND.height / PLAZA_BACKGROUND.width;
@@ -89,6 +93,7 @@ export default function PlazaCharacter({
   cooldownSec,
   justSent,
   onCheer,
+  floatKey,
 }: Props) {
   const sprite = getCharacterSprite(seat);
   const scale = perspectiveScale(seat.y);
@@ -147,6 +152,14 @@ export default function PlazaCharacter({
     Math.max(LABEL_MIN_RATIO, 1 + (scale - 1) * LABEL_PERSPECTIVE_FACTOR);
   const z = Math.round(seat.y * 20); // 20배: 이름표가 z+1이라 다음 캐릭터와 안 겹치게
 
+  // 내 상태가 바뀌면 이름표 아이콘이 한 번 통 튐 (처음 나타날 때는 제외)
+  const [prevStatus, setPrevStatus] = useState(user.status);
+  const [bounceKey, setBounceKey] = useState(0);
+  if (prevStatus !== user.status) {
+    setPrevStatus(user.status);
+    if (isMe) setBounceKey((k) => k + 1);
+  }
+
   // 이름표 본체(내 표시 ▼ + 이름표 상자). 프로필 카드 위치를 잡는 보이지 않는 복제에도 같이 씀
   const labelBody = (
     <>
@@ -170,9 +183,15 @@ export default function PlazaCharacter({
           {status && (
             <>
               <span
+                key={bounceKey}
                 aria-hidden
-                className="shrink-0 leading-none"
-                style={{ fontSize: `${STATUS_ICON_SIZE_EM}em` }}
+                className={`shrink-0 leading-none ${bounceKey > 0 ? "plaza-icon-bounce" : ""}`}
+                style={
+                  {
+                    fontSize: `${STATUS_ICON_SIZE_EM}em`,
+                    "--plaza-dur": `${ANIM_STATUS_BOUNCE_MS}ms`,
+                  } as CSSProperties
+                }
               >
                 {status.icon}
               </span>
@@ -277,6 +296,27 @@ export default function PlazaCharacter({
           {labelBody}
         </span>
       </button>
+
+      {/* 🍠 떠오르는 효과: 이름표(내 캐릭터는 ▼ 포함) 위에서 시작, 한 번만 재생 */}
+      {floatKey != null && (
+        <span
+          key={floatKey}
+          aria-hidden
+          className="plaza-float pointer-events-none absolute leading-none"
+          style={
+            {
+              left: 0,
+              bottom: `calc(${-top + LABEL_GAP_CQW}cqw + ${isMe ? 5.2 : 2.4}em)`,
+              marginLeft: "-0.5em",
+              fontSize: `calc(max(${LABEL_MIN_FONT_PX}px, ${labelFont}cqw) * 1.6)`,
+              zIndex: PROFILE_CARD_Z_INDEX,
+              "--plaza-dur": `${ANIM_CHEER_FLOAT_MS}ms`,
+            } as CSSProperties
+          }
+        >
+          🍠
+        </span>
+      )}
 
       {/* 프로필 카드: 버튼 안에 버튼을 넣을 수 없어서 형제로 둠.
           이름표와 같은 위치·글자 크기의 상자 안에서 [카드 → 보이지 않는 이름표 복제] 순으로 쌓아서,

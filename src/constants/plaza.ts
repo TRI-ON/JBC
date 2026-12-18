@@ -129,3 +129,15 @@ export const CARD_TAIL_WIDTH_EM = 1;
 export const CARD_TAIL_GAP_EM = 0.1;
 /** 🍠 버튼 안 아이콘 크기 (버튼 글자 대비 em) */
 export const CHEER_ICON_SIZE_EM = 1.3;
+
+// ─────────────── 응원 애니메이션 (ms) ───────────────
+
+/** 토스트가 내려오며 나타나는 시간 / 올라가며 사라지는 시간 (사라짐은 표시 시간 끝에 맞춰 시작) */
+export const ANIM_TOAST_IN_MS = 250;
+export const ANIM_TOAST_OUT_MS = 300;
+/** 프로필 카드가 톡 튀어나오는 시간 */
+export const ANIM_CARD_POP_MS = 180;
+/** 🍠이 머리 위에서 떠올라 사라지는 시간 (보낼 때 / 받을 때 공통) */
+export const ANIM_CHEER_FLOAT_MS = 1100;
+/** 내 상태 아이콘이 통 튀는 시간 */
+export const ANIM_STATUS_BOUNCE_MS = 350;

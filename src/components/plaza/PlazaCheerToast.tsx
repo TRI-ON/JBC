@@ -1,7 +1,11 @@
 "use client";
 
-import { useEffect, useRef } from "react";
-import { CHEER_TOAST_DURATION_MS } from "@/constants/plaza";
+import { useEffect, useRef, type CSSProperties } from "react";
+import {
+  ANIM_TOAST_IN_MS,
+  ANIM_TOAST_OUT_MS,
+  CHEER_TOAST_DURATION_MS,
+} from "@/constants/plaza";
 import { formatCheerMessage } from "@/lib/plaza/formatCheer";
 import type { PlazaCheer } from "@/types/plaza";
 
@@ -40,7 +44,15 @@ export default function PlazaCheerToast({ cheers, onShown }: Props) {
       {current && (
         <div
           key={current.id}
-          className="max-w-full rounded-full bg-[rgba(35,27,22,0.88)] px-[1.125rem] py-[0.55rem] text-center text-base break-keep max-[389px]:text-[15px] font-medium text-white shadow-lg backdrop-blur"
+          style={
+            {
+              "--plaza-in": `${ANIM_TOAST_IN_MS}ms`,
+              "--plaza-out": `${ANIM_TOAST_OUT_MS}ms`,
+              // 표시 시간이 끝나는 시점에 맞춰 사라짐이 끝나도록
+              "--plaza-out-delay": `${CHEER_TOAST_DURATION_MS - ANIM_TOAST_OUT_MS}ms`,
+            } as CSSProperties
+          }
+          className="plaza-toast max-w-full rounded-full bg-[rgba(35,27,22,0.88)] px-[1.125rem] py-[0.55rem] text-center text-base break-keep max-[389px]:text-[15px] font-medium text-white shadow-lg backdrop-blur"
         >
           {formatCheerMessage(current)}
         </div>

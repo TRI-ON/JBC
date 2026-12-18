@@ -92,7 +92,14 @@ export default function PlazaScene({
     return () => clearInterval(timer);
   }, [hasCooldown]);
 
+  // 보낼 때 받는 사람 머리 위 🍠 효과용 카운터 (키가 바뀌면 한 번 재생)
+  const [sentCount, setSentCount] = useState<Record<string, number>>({});
+
   const handleCheer = (targetUserId: string) => {
+    setSentCount((prev) => ({
+      ...prev,
+      [targetUserId]: (prev[targetUserId] ?? 0) + 1,
+    }));
     const t = Date.now();
     setNow(t);
     setCooldownUntil((prev) => ({
@@ -224,6 +231,12 @@ export default function PlazaScene({
                   remainingMs > CHEER_COOLDOWN_MS - CHEER_SENT_NOTICE_MS
                 }
                 onCheer={() => handleCheer(user.userId)}
+                // 내 캐릭터: 지금 토스트가 떠 있는 응원 / 다른 캐릭터: 내가 보낸 횟수
+                floatKey={
+                  user.userId === myUserId
+                    ? (cheers[0]?.id ?? null)
+                    : (sentCount[user.userId] ?? null)
+                }
               />
             );
           })}

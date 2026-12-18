@@ -1,6 +1,9 @@
 "use client";
 
+import type { CSSProperties } from "react";
+
 import {
+  ANIM_CARD_POP_MS,
   CARD_BLUR_PX,
   CARD_RADIUS_EM,
   CARD_TAIL_HEIGHT_EM,
@@ -46,12 +49,13 @@ export default function PlazaProfileCard({
     <div
       role="group"
       aria-label={`${user.nickname} 프로필`}
-      className="relative flex min-w-[9em] flex-col items-center gap-[0.4em] px-[0.9em] py-[0.6em] text-white shadow-lg"
+      className="plaza-pop relative flex min-w-[9em] flex-col items-center gap-[0.4em] px-[0.9em] py-[0.6em] text-white shadow-lg"
       style={{
         background: UI_CARD_BG,
         borderRadius: `${CARD_RADIUS_EM}em`,
         backdropFilter: `blur(${CARD_BLUR_PX}px)`,
-      }}
+        "--plaza-dur": `${ANIM_CARD_POP_MS}ms`,
+      } as CSSProperties}
     >
       {department && (
         <span className="text-[0.9em] font-medium leading-tight">
