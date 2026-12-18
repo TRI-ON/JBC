@@ -8,6 +8,24 @@ export type Json =
 
 export type RoomType = "plaza" | "chat" | "team";
 export type RoomMemberRole = "owner" | "member";
+export type UserStatus = "STUDYING" | "ASSIGNMENT" | "AFK_PLAZA";
+
+export interface PlazaPresence {
+  userId: string;
+  nickname: string;
+  department: string | null;
+  seatId: string;
+  status: UserStatus | null;
+  joinedAt: string;
+  seatedAt: string;
+  tabId: string;
+}
+
+export interface CheerEventPayload {
+  targetUserId: string;
+  senderNickname: string;
+  senderDepartment: string | null;
+}
 
 export interface Database {
   public: {
@@ -190,3 +208,11 @@ export type MessageInsert = Database["public"]["Tables"]["messages"]["Insert"];
 export type MessageWithSender = Message & {
   sender: Pick<Profile, "id" | "nickname" | "department" | "avatar_key"> | null;
 };
+
+export function formatCheerSenderLabel(
+  nickname: string,
+  department?: string | null
+): string {
+  const cleanDepartment = department?.trim();
+  return cleanDepartment ? `${cleanDepartment}${nickname}` : nickname;
+}
