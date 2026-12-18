@@ -4,7 +4,7 @@ import { useLayoutEffect, useRef } from "react";
 import Image from "next/image";
 import {
   PLAZA_BACKGROUND,
-  PLAZA_CAMPFIRE_X_PERCENT,
+  PLAZA_CAMPFIRE,
   PLAZA_STATUS_OPTIONS,
 } from "@/constants/plaza";
 import { SEATS, type Seat } from "@/constants/seats";
@@ -29,7 +29,7 @@ export default function PlazaScene({ users, myUserId, onStatusChange }: Props) {
     const el = scrollRef.current;
     if (!el) return;
     el.scrollLeft =
-      (el.scrollWidth * PLAZA_CAMPFIRE_X_PERCENT) / 100 - el.clientWidth / 2;
+      (el.scrollWidth * PLAZA_CAMPFIRE.x) / 100 - el.clientWidth / 2;
   }, []);
 
   return (

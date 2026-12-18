@@ -14,12 +14,16 @@ function createMockUsers(): PlazaUser[] {
   const now = MOCK_NOW;
   const base = { joinedAt: now, seatedAt: now };
   return [
-    { ...base, userId: "mock-1", nickname: "모닥이", department: "컴퓨터공학과", seatId: "bench-2", status: "status1", tabId: "tab-1" },
-    { ...base, userId: "mock-2", nickname: "별빛", department: "디자인학과", seatId: "bench-6", status: "status2", tabId: "tab-2" },
+    // 모닥불 벤치 그룹
+    { ...base, userId: "mock-1", nickname: "모닥이", department: "컴퓨터공학과", seatId: "bench-1", status: "status1", tabId: "tab-1" },
+    { ...base, userId: "mock-2", nickname: "별빛", department: "디자인학과", seatId: "bench-2", status: "status2", tabId: "tab-2" },
+    { ...base, userId: "mock-3", nickname: "코딩왕", department: "소프트웨어학과", seatId: "bench-5", status: "status3", tabId: "tab-3" },
+    // 운동장 그룹 A (나 포함)
     { ...base, userId: MY_USER_ID, nickname: "나", department: "정보보호학과", seatId: "spawn-4", status: "status1", tabId: "tab-me" },
-    { ...base, userId: "mock-3", nickname: "코딩왕", department: "소프트웨어학과", seatId: "spawn-9", status: "status3", tabId: "tab-3" },
-    { ...base, userId: "mock-4", nickname: "하늘", department: "경영학과", seatId: "spawn-13", status: "status2", tabId: "tab-4" },
-    { ...base, userId: "mock-5", nickname: "밤톨", department: "건축학과", seatId: "spawn-22", status: "status1", tabId: "tab-5" },
+    { ...base, userId: "mock-4", nickname: "하늘", department: "경영학과", seatId: "spawn-3", status: "status2", tabId: "tab-4" },
+    // 운동장 그룹 B
+    { ...base, userId: "mock-5", nickname: "밤톨", department: "건축학과", seatId: "spawn-13", status: "status1", tabId: "tab-5" },
+    { ...base, userId: "mock-6", nickname: "달빛", department: "음악학과", seatId: "spawn-14", status: "status3", tabId: "tab-6" },
   ];
 }
 

@@ -1,10 +1,27 @@
 import Image from "next/image";
-import { getCharacterSprite } from "@/constants/characters";
 import {
-  CHARACTER_WIDTH_PERCENT,
+  CHARACTER_REFERENCE_HEIGHT,
+  getCharacterSprite,
+} from "@/constants/characters";
+import {
+  CHARACTER_HEIGHT_PERCENT,
+  LABEL_FONT_CQW,
+  LABEL_PERSPECTIVE_FACTOR,
+  LIGHT_BRIGHTNESS_FAR,
+  LIGHT_BRIGHTNESS_NEAR,
+  LIGHT_RADIUS_PERCENT,
+  LIGHT_WARM_SATURATE,
+  LIGHT_WARM_SEPIA,
   PERSPECTIVE_SCALE_MAX,
   PERSPECTIVE_SCALE_MIN,
+  PERSPECTIVE_Y_FAR,
+  PERSPECTIVE_Y_NEAR,
+  PLAZA_BACKGROUND,
+  PLAZA_CAMPFIRE,
   PLAZA_STATUS_MAP,
+  SHADOW_ASPECT,
+  SHADOW_OPACITY,
+  SHADOW_WIDTH_RATIO,
 } from "@/constants/plaza";
 import type { Seat } from "@/constants/seats";
 import type { PlazaUser } from "@/types/plaza";
@@ -15,36 +32,85 @@ interface Props {
   isMe: boolean;
 }
 
+const BG_RATIO = PLAZA_BACKGROUND.height / PLAZA_BACKGROUND.width;
+const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
+
+function perspectiveScale(y: number) {
+  const t = clamp01(
+    (y - PERSPECTIVE_Y_FAR) / (PERSPECTIVE_Y_NEAR - PERSPECTIVE_Y_FAR),
+  );
+  return (
+    PERSPECTIVE_SCALE_MIN + (PERSPECTIVE_SCALE_MAX - PERSPECTIVE_SCALE_MIN) * t
+  );
+}
+
+/** 모닥불에 가까울수록 1, LIGHT_RADIUS_PERCENT 이상 멀면 0 */
+function fireLight(x: number, y: number) {
+  const dx = x - PLAZA_CAMPFIRE.x;
+  const dy = (y - PLAZA_CAMPFIRE.y) * BG_RATIO; // 세로 %를 가로 % 단위로 환산
+  return clamp01(1 - Math.hypot(dx, dy) / LIGHT_RADIUS_PERCENT);
+}
+
 export default function PlazaCharacter({ user, seat, isMe }: Props) {
   const sprite = getCharacterSprite(seat);
-  const scale =
-    PERSPECTIVE_SCALE_MIN +
-    (seat.y / 100) * (PERSPECTIVE_SCALE_MAX - PERSPECTIVE_SCALE_MIN);
+  const scale = perspectiveScale(seat.y);
+  const light = fireLight(seat.x, seat.y);
   const status = PLAZA_STATUS_MAP[user.status];
 
+  // 단위: cqw (= 광장 래퍼 가로의 1%). 래퍼가 container라서 배경과 함께 커지고 작아짐
+  const pxPerSpriteUnit =
+    ((CHARACTER_HEIGHT_PERCENT * BG_RATIO) / CHARACTER_REFERENCE_HEIGHT) *
+    scale;
+  const w = sprite.width * pxPerSpriteUnit;
+  const h = sprite.height * pxPerSpriteUnit;
+  const top = -sprite.anchorY * h; // 스프라이트 윗변의 앵커 기준 위치
+  const feetY = (1 - sprite.anchorY) * h; // 스프라이트 아랫변의 앵커 기준 위치
+
+  const brightness =
+    LIGHT_BRIGHTNESS_FAR +
+    (LIGHT_BRIGHTNESS_NEAR - LIGHT_BRIGHTNESS_FAR) * light;
+  const filter = `brightness(${brightness.toFixed(3)}) sepia(${(
+    light * LIGHT_WARM_SEPIA
+  ).toFixed(3)}) saturate(${(1 + light * LIGHT_WARM_SATURATE).toFixed(3)})`;
+
+  const shadowW = w * SHADOW_WIDTH_RATIO;
+  const labelFont =
+    LABEL_FONT_CQW * (1 + (scale - 1) * LABEL_PERSPECTIVE_FACTOR);
+  const z = Math.round(seat.y * 10);
+
+  // 앵커(발밑/엉덩이)가 좌석 좌표에 오는 0×0 기준점. 자체 stacking context 없음 →
+  // 자식들이 광장 전체에서 y 순서로 겹침. 이름표는 모든 캐릭터 위 레이어.
   return (
     <div
       className="absolute"
-      style={{
-        left: `${seat.x}%`,
-        top: `${seat.y}%`,
-        width: `${CHARACTER_WIDTH_PERCENT}%`,
-        // 발밑(하단 중앙)이 좌표에 오도록
-        transform: `translate(-50%, -100%) scale(${scale})`,
-        transformOrigin: "50% 100%",
-        zIndex: Math.round(seat.y * 10) + (isMe ? 1 : 0),
-      }}
+      style={{ left: `${seat.x}%`, top: `${seat.y}%`, width: 0, height: 0 }}
     >
-      {/* 발밑 그림자 */}
+      {/* 발밑 그림자: 가운데 진하고 가장자리 흐림 */}
       <div
         aria-hidden
-        className="absolute left-1/2 bottom-0 h-[10%] w-[85%] -translate-x-1/2 translate-y-1/2 rounded-[50%] bg-black/25 blur-[2px]"
+        className="absolute rounded-[50%]"
+        style={{
+          width: `${shadowW}cqw`,
+          height: `${shadowW * SHADOW_ASPECT}cqw`,
+          left: `${-shadowW / 2}cqw`,
+          top: `${feetY - (shadowW * SHADOW_ASPECT) / 2}cqw`,
+          background: `radial-gradient(ellipse at center, rgba(0,0,0,${SHADOW_OPACITY}) 0%, rgba(0,0,0,${SHADOW_OPACITY * 0.5}) 50%, rgba(0,0,0,0) 100%)`,
+          zIndex: z - 1,
+        }}
       />
       {/* 내 캐릭터 발밑 링 */}
       {isMe && (
         <div
           aria-hidden
-          className="absolute left-1/2 bottom-0 h-[13%] w-[100%] -translate-x-1/2 translate-y-1/2 rounded-[50%] border-2 border-yellow-300"
+          className="absolute rounded-[50%] border-yellow-300"
+          style={{
+            width: `${shadowW * 1.1}cqw`,
+            height: `${shadowW * 1.1 * SHADOW_ASPECT}cqw`,
+            left: `${(-shadowW * 1.1) / 2}cqw`,
+            top: `${feetY - (shadowW * 1.1 * SHADOW_ASPECT) / 2}cqw`,
+            borderWidth: "0.15cqw",
+            zIndex: z - 1,
+          }}
         />
       )}
 
@@ -54,20 +120,37 @@ export default function PlazaCharacter({ user, seat, isMe }: Props) {
         height={sprite.height}
         alt={user.nickname}
         draggable={false}
-        className="relative block h-auto w-full select-none"
+        className="absolute max-w-none select-none"
+        style={{
+          width: `${w}cqw`,
+          height: `${h}cqw`,
+          left: `${-w / 2}cqw`,
+          top: `${top}cqw`,
+          filter,
+          zIndex: z,
+        }}
       />
 
-      {/* 머리 위: 닉네임 + 학과 + 상태 */}
+      {/* 머리 위: (내 표시) + 닉네임 + 학과 + 상태 */}
       <div
-        className="absolute bottom-full left-1/2 flex -translate-x-1/2 flex-col items-center whitespace-nowrap pb-[4%]"
-        style={{ fontSize: "0.9cqw" }}
+        className="absolute flex flex-col items-center whitespace-nowrap"
+        style={{
+          left: 0,
+          top: `${top}cqw`,
+          transform: "translate(-50%, -100%)",
+          paddingBottom: "0.2cqw",
+          fontSize: `${labelFont}cqw`,
+          zIndex: 10000 + z + (isMe ? 5000 : 0),
+        }}
       >
         {isMe && (
-          <span className="leading-none text-yellow-300 animate-bounce">▼</span>
+          <span className="mb-[0.15em] leading-none text-yellow-300 animate-bounce">
+            ▼
+          </span>
         )}
         <div
           className={`flex flex-col items-center rounded-md px-[0.6em] py-[0.25em] text-white ${
-            isMe ? "bg-yellow-600/80" : "bg-black/55"
+            isMe ? "bg-yellow-600/85" : "bg-black/55"
           }`}
         >
           <span className="flex items-center gap-[0.3em] font-semibold leading-tight">
