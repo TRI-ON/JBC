@@ -174,6 +174,10 @@ export default function PlazaCharacter({
   // 내 캐릭터가 응원을 받을 때(🍠 효과 키가 새로 바뀔 때)만 한 번 폴짝. 보낼 때 상대 캐릭터는 폴짝 없음
   const [prevFloatKey, setPrevFloatKey] = useState(floatKey);
   const [hopCount, setHopCount] = useState(0);
+  // 재생이 끝난 🍠 효과 key (카드를 여닫아도 같은 key는 다시 재생하지 않음)
+  const [donePlayedKey, setDonePlayedKey] = useState<string | number | null>(
+    null,
+  );
   if (prevFloatKey !== floatKey) {
     setPrevFloatKey(floatKey);
     if (isMe && floatKey != null) setHopCount((c) => c + 1);
@@ -237,33 +241,37 @@ export default function PlazaCharacter({
     </>
   );
 
-  // 🍠 떠오르는 효과 (한 번만 재생). onCard=true: 열린 카드 안에서 카드의 🍠 버튼 위치에서 시작
-  // (카드보다 위에 그려짐). false: 이름표(내 캐릭터는 ▼ 포함) 위에서 시작
-  const renderCheerFloat = (onCard: boolean) => (
+  // 🍠 떠오르는 효과: 한 요소만 렌더링하고 위치만 바꿈 (카드를 열고 닫아도 다시 마운트되지 않음).
+  // 카드가 열려 있으면(보내는 쪽) 카드의 🍠 버튼 위치에서 시작해 카드 위로, 아니면 이름표 위에서 시작.
+  // 재생이 끝난 key는 donePlayedKey에 기록해서 다시 재생하지 않음
+  const onCard = cardOpen && !isMe;
+  const cheerFloat =
+    floatKey != null && floatKey !== donePlayedKey ? (
           <span
             key={floatKey}
             aria-hidden
+            onAnimationEnd={(e) => {
+              // 자식(김·통 튀기)에서 올라온 이벤트는 무시, 🍠 자체의 마지막 애니메이션만 끝으로 침
+              if (e.target !== e.currentTarget) return;
+              if (
+                e.animationName === "plaza-float" ||
+                e.animationName === "plaza-drop-fade-out"
+              )
+                setDonePlayedKey(floatKey);
+            }}
             className={`${isMe ? "plaza-drop" : "plaza-float"} pointer-events-none absolute leading-none`}
             style={
               {
-                ...(onCard
-                  ? {
-                      // 카드의 🍠 버튼 위치(카드 아래쪽 가운데)에서 시작해 카드 위로 떠오름
-                      left: "50%",
-                      bottom: `${ANIM_FLOAT_CARD_START_EM}em`,
-                      zIndex: 1,
-                      "--float-rise": `${ANIM_FLOAT_CARD_RISE_EM}em`,
-                    }
-                  : {
-                      left: "0%",
-                      bottom: `calc(${-top + LABEL_GAP_CQW}cqw + ${isMe ? 5.2 : 2.4}em)`,
-                      zIndex: PROFILE_CARD_Z_INDEX,
-                      "--float-rise": `${ANIM_FLOAT_RISE_EM}em`,
-                    }),
+                left: "0%",
+                bottom: onCard
+                  ? // 카드 아래변(이름표 위 + 이름표 높이 + 꼬리 간격) 기준 🍠 버튼 위치
+                    `calc(${-top + LABEL_GAP_CQW}cqw + ${(isMe ? 5.2 : 2.4) + CARD_TAIL_HEIGHT_EM + CARD_TAIL_GAP_EM} * max(${LABEL_MIN_FONT_PX}px, ${labelFont}cqw) + ${ANIM_FLOAT_CARD_START_EM}em)`
+                  : `calc(${-top + LABEL_GAP_CQW}cqw + ${isMe ? 5.2 : 2.4}em)`,
+                // 카드(PROFILE_CARD_Z_INDEX)보다 위
+                zIndex: PROFILE_CARD_Z_INDEX + 1,
+                "--float-rise": `${onCard ? ANIM_FLOAT_CARD_RISE_EM : ANIM_FLOAT_RISE_EM}em`,
                 marginLeft: "-0.5em",
-                fontSize: onCard
-                  ? "1.6em"
-                  : `calc(max(${LABEL_MIN_FONT_PX}px, ${labelFont}cqw) * 1.6)`,
+                fontSize: `calc(max(${LABEL_MIN_FONT_PX}px, ${labelFont}cqw) * 1.6)`,
                 "--plaza-dur": `${ANIM_CHEER_FLOAT_MS}ms`,
                 "--drop-height": `${ANIM_DROP_HEIGHT_EM}em`,
                 "--drop-land": `${ANIM_DROP_LAND_MS}ms`,
@@ -307,8 +315,7 @@ export default function PlazaCharacter({
             🍠
             </span>
           </span>
-  );
-  const floatOnCard = cardOpen && !isMe;
+    ) : null;
 
   // 앵커(발밑/엉덩이)가 좌석 좌표에 오는 0×0 기준점. 자체 stacking context 없음 →
   // 자식들이 광장 전체에서 y 순서로 겹침(스프라이트 z, 이름표 z+1). 내 이름표만 맨 위.
@@ -406,8 +413,7 @@ export default function PlazaCharacter({
         </span>
       </button>
 
-      {/* 🍠 떠오르는 효과: 카드가 열려 있으면(보내는 쪽) 카드 안에서, 아니면 이름표 위에서 시작 */}
-      {floatKey != null && !floatOnCard && renderCheerFloat(false)}
+      {cheerFloat}
 
       {/* 프로필 카드: 버튼 안에 버튼을 넣을 수 없어서 형제로 둠.
           이름표와 같은 위치·글자 크기의 상자 안에서 [카드 → 보이지 않는 이름표 복제] 순으로 쌓아서,
@@ -427,7 +433,7 @@ export default function PlazaCharacter({
           }}
         >
           <div
-            className="pointer-events-auto relative"
+            className="pointer-events-auto"
             style={{
               marginBottom: `${CARD_TAIL_HEIGHT_EM + CARD_TAIL_GAP_EM}em`,
             }}
@@ -439,7 +445,6 @@ export default function PlazaCharacter({
               justSent={justSent}
               onCheer={onCheer}
             />
-            {floatKey != null && floatOnCard && renderCheerFloat(true)}
           </div>
           <div
             aria-hidden

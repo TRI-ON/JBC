@@ -56,6 +56,7 @@ export function useCheerToast(
       Math.max(0, remaining - ANIM_TOAST_OUT_MS),
     );
     const endTimer = setTimeout(() => {
+      startedAt.current = null; // 다음 알림이 이전 시작 시간을 물려받지 않게
       group.forEach((c) => onShownRef.current(c.id));
       setGroup([]);
       setLeaving(false);
