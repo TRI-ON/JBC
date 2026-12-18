@@ -8,6 +8,7 @@ import {
   usernameToInternalEmail,
   validateUsername,
 } from "@/lib/auth/username";
+import { DEPARTMENT_GROUPS } from "@/constants/departments";
 
 type Mode = "login" | "signup";
 
@@ -20,6 +21,66 @@ function extractUsernameFromEmail(email?: string | null): string | null {
   return normalizeUsername(email.slice(0, atIndex));
 }
 
+function hasCompleteProfile(
+  profile:
+    | {
+        nickname?: string | null;
+        username?: string | null;
+        department?: string | null;
+      }
+    | null
+    | undefined
+): boolean {
+  return Boolean(
+    profile?.nickname?.trim() &&
+      profile?.username?.trim() &&
+      profile?.department?.trim()
+  );
+}
+
+interface DepartmentSelectProps {
+  id: string;
+  value: string;
+  onChange: (value: string) => void;
+}
+
+function DepartmentSelect({ id, value, onChange }: DepartmentSelectProps) {
+  return (
+    <div>
+      <label
+        htmlFor={id}
+        className="block text-sm font-medium text-neutral-700"
+      >
+        학과 *
+      </label>
+      <select
+        id={id}
+        required
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        className="mt-1 w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm text-neutral-900 outline-none focus:border-amber-500"
+      >
+        <option value="" disabled>
+          학부·학과를 선택해 주세요
+        </option>
+        {DEPARTMENT_GROUPS.map((group) => (
+          <optgroup key={group.faculty} label={group.faculty}>
+            {group.departments.map((dept) => (
+              <option key={dept} value={dept}>
+                {dept}
+              </option>
+            ))}
+          </optgroup>
+        ))}
+      </select>
+      <p className="mt-1 text-xs text-neutral-500">
+        중부대 고양창의캠퍼스 기준 현재 학과명을 선택해 주세요. (토목공학전공은
+        재학생 기준 포함)
+      </p>
+    </div>
+  );
+}
+
 export default function LoginPage() {
   const router = useRouter();
   const supabase = createClient();
@@ -28,6 +89,7 @@ export default function LoginPage() {
   const [checkingSession, setCheckingSession] = useState(true);
   const [userId, setUserId] = useState<string | null>(null);
   const [hasExistingProfile, setHasExistingProfile] = useState(false);
+  const [needsDepartmentOnly, setNeedsDepartmentOnly] = useState(false);
 
   const [mode, setMode] = useState<Mode>("login");
   const [username, setUsername] = useState("");
@@ -77,19 +139,29 @@ export default function LoginPage() {
         return;
       }
 
-      if (profile?.nickname && profile?.username) {
+      if (hasCompleteProfile(profile)) {
         router.replace("/");
         return;
       }
 
-      setUserId(user.id);
-      setHasExistingProfile(Boolean(profile));
-
       const derivedUsername =
         profile?.username ?? extractUsernameFromEmail(user.email) ?? "";
+      const missingDeptOnly = Boolean(
+        profile?.nickname?.trim() &&
+          derivedUsername &&
+          !profile?.department?.trim()
+      );
+
+      setUserId(user.id);
+      setHasExistingProfile(Boolean(profile));
+      setNeedsDepartmentOnly(missingDeptOnly);
       setUsername(derivedUsername);
       if (profile?.nickname) setNickname(profile.nickname);
       if (profile?.department) setDepartment(profile.department);
+
+      if (missingDeptOnly) {
+        setMessage("기존 계정에 학과 정보가 없어요. 학과를 선택해 주세요.");
+      }
 
       setCheckingSession(false);
     }
@@ -146,6 +218,7 @@ export default function LoginPage() {
         if (profileError) {
           setUserId(data.user.id);
           setHasExistingProfile(false);
+          setNeedsDepartmentOnly(false);
           setUsername(extractUsernameFromEmail(data.user.email) ?? cleanUsername);
           setError(
             "로그인은 되었지만 프로필을 불러오지 못했습니다. 아래에서 다시 저장하거나 새로고침해 주세요."
@@ -153,24 +226,41 @@ export default function LoginPage() {
           return;
         }
 
-        if (profile?.nickname && profile?.username) {
+        if (hasCompleteProfile(profile)) {
           router.replace("/");
           router.refresh();
           return;
         }
 
+        const derivedUsername =
+          profile?.username ?? extractUsernameFromEmail(data.user.email) ?? cleanUsername;
+        const missingDeptOnly = Boolean(
+          profile?.nickname?.trim() &&
+            derivedUsername &&
+            !profile?.department?.trim()
+        );
+
         setUserId(data.user.id);
         setHasExistingProfile(Boolean(profile));
-        setUsername(
-          profile?.username ?? extractUsernameFromEmail(data.user.email) ?? cleanUsername
-        );
+        setNeedsDepartmentOnly(missingDeptOnly);
+        setUsername(derivedUsername);
         if (profile?.nickname) setNickname(profile.nickname);
         if (profile?.department) setDepartment(profile.department);
-        setMessage("로그인 완료! 닉네임과 학과를 설정해 주세요.");
+
+        setMessage(
+          missingDeptOnly
+            ? "기존 계정에 학과 정보가 없어요. 학과를 선택해 주세요."
+            : "로그인 완료! 닉네임과 학과를 설정해 주세요."
+        );
       } else {
         const trimmedNickname = nickname.trim();
         if (trimmedNickname.length < 2) {
           throw new Error("닉네임은 2자 이상으로 입력해 주세요.");
+        }
+
+        const selectedDepartment = department.trim();
+        if (!selectedDepartment) {
+          throw new Error("학과를 선택해 주세요.");
         }
 
         // 아이디 중복 선확인 (밑줄(_) 와일드카드 방지를 위해 eq 사용)
@@ -206,6 +296,7 @@ export default function LoginPage() {
         setPassword("");
         setUserId(data.user.id);
         setHasExistingProfile(false);
+        setNeedsDepartmentOnly(false);
         setUsername(cleanUsername);
 
         const { error: profileError } = await supabase.from("profiles").upsert(
@@ -213,7 +304,7 @@ export default function LoginPage() {
             id: data.user.id,
             username: cleanUsername,
             nickname: trimmedNickname,
-            department: department.trim() || null,
+            department: selectedDepartment,
             avatar_key: DEFAULT_AVATAR_KEY,
           },
           { onConflict: "id" }
@@ -261,13 +352,18 @@ export default function LoginPage() {
       return;
     }
 
+    const selectedDepartment = department.trim();
+    if (!selectedDepartment) {
+      setError("학과를 선택해 주세요.");
+      return;
+    }
+
     const attemptId = authAttemptRef.current;
     setError(null);
     setLoading(true);
 
     try {
       const cleanUsername = normalizeUsername(username);
-      const trimmedDepartment = department.trim() || null;
 
       const { error: saveError } = hasExistingProfile
         ? await supabase
@@ -275,7 +371,7 @@ export default function LoginPage() {
             .update({
               username: cleanUsername,
               nickname: trimmedNickname,
-              department: trimmedDepartment,
+              department: selectedDepartment,
             })
             .eq("id", userId)
         : await supabase.from("profiles").upsert(
@@ -283,7 +379,7 @@ export default function LoginPage() {
               id: userId,
               username: cleanUsername,
               nickname: trimmedNickname,
-              department: trimmedDepartment,
+              department: selectedDepartment,
               avatar_key: DEFAULT_AVATAR_KEY,
             },
             { onConflict: "id" }
@@ -324,6 +420,7 @@ export default function LoginPage() {
 
     setUserId(null);
     setHasExistingProfile(false);
+    setNeedsDepartmentOnly(false);
     setUsername("");
     setPassword("");
     setNickname("");
@@ -347,11 +444,19 @@ export default function LoginPage() {
           JBC · JBU Campfire
         </p>
         <h1 className="mt-1 text-2xl font-bold text-neutral-900">
-          {userId ? "프로필 설정" : mode === "login" ? "로그인" : "회원가입"}
+          {userId
+            ? needsDepartmentOnly
+              ? "학과 입력"
+              : "프로필 설정"
+            : mode === "login"
+              ? "로그인"
+              : "회원가입"}
         </h1>
         <p className="mt-1 text-sm text-neutral-500">
           {userId
-            ? "닉네임과 학과를 마무리해 주세요."
+            ? needsDepartmentOnly
+              ? "광장 입장 전 학과를 한 번만 선택해 주세요."
+              : "닉네임과 학과를 마무리해 주세요."
             : "이메일 없이 아이디와 비밀번호로 시작할 수 있어요."}
         </p>
 
@@ -461,23 +566,11 @@ export default function LoginPage() {
                     />
                   </div>
 
-                  <div>
-                    <label
-                      htmlFor="signup-department"
-                      className="block text-sm font-medium text-neutral-700"
-                    >
-                      학과 (선택)
-                    </label>
-                    <input
-                      id="signup-department"
-                      type="text"
-                      maxLength={40}
-                      value={department}
-                      onChange={(e) => setDepartment(e.target.value)}
-                      placeholder="예: 게임소프트웨어학과"
-                      className="mt-1 w-full rounded-lg border border-neutral-300 px-3 py-2 text-sm text-neutral-900 outline-none focus:border-amber-500"
-                    />
-                  </div>
+                  <DepartmentSelect
+                    id="signup-department"
+                    value={department}
+                    onChange={setDepartment}
+                  />
                 </>
               )}
 
@@ -532,23 +625,11 @@ export default function LoginPage() {
               />
             </div>
 
-            <div>
-              <label
-                htmlFor="onboarding-department"
-                className="block text-sm font-medium text-neutral-700"
-              >
-                학과 (선택)
-              </label>
-              <input
-                id="onboarding-department"
-                type="text"
-                maxLength={40}
-                value={department}
-                onChange={(e) => setDepartment(e.target.value)}
-                placeholder="예: 게임소프트웨어학과"
-                className="mt-1 w-full rounded-lg border border-neutral-300 px-3 py-2 text-sm text-neutral-900 outline-none focus:border-amber-500"
-              />
-            </div>
+            <DepartmentSelect
+              id="onboarding-department"
+              value={department}
+              onChange={setDepartment}
+            />
 
             <button
               type="submit"
