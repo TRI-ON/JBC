@@ -200,11 +200,3 @@ export type MessageInsert = Database["public"]["Tables"]["messages"]["Insert"];
 export type MessageWithSender = Message & {
   sender: Pick<Profile, "id" | "nickname" | "department" | "avatar_key"> | null;
 };
-
-export function formatCheerSenderLabel(
-  nickname: string,
-  department?: string | null
-): string {
-  const cleanDepartment = department?.trim();
-  return cleanDepartment ? `${cleanDepartment} ${nickname}` : nickname;
-}
