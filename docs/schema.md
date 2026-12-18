@@ -1,14 +1,15 @@
 # DB & Realtime 명세 (초안)
 
 ## 에셋 네이밍 규칙
-- 캐릭터 8종: `public/sprites/chars/char_01.png` ~ `char_08.png`
+- 단일 캐릭터 스프라이트 8장 (상태·방향별):
+  - 서 있기: `public/sprites/chars/char_stand_front.png`, `char_stand_back.png`, `char_stand_left.png`, `char_stand_right.png`
+  - 앉아 있기: `public/sprites/chars/char_sit_front.png`, `char_sit_back.png`, `char_sit_left.png`, `char_sit_right.png`
 - 배경/레이어: `public/sprites/bg/ground.png`, `public/sprites/bg/props_overlay.png`
 
 ## 테이블 초안 (PostgreSQL + RLS)
 1. `profiles`
    - `id` (uuid, PK, auth.users 참조)
    - `nickname` (text)
-   - `character_id` (smallint, 1~8)
    - `created_at` (timestamptz)
 2. `recruit_posts`
    - `id` (uuid, PK)
@@ -40,7 +41,7 @@
    - `created_at` (timestamptz)
 
 ## Realtime 채널 규칙
-- 메인 서버 접속/좌표: `server:{serverId}` (Presence + Broadcast `move`, `emoji`)
+- 메인 서버 접속/좌표·상태: `server:{serverId}` (Presence + Broadcast `move` [includes `pose`, `direction`, `seatId`], `emoji`)
 - 모닥불 그룹 채팅: `campfire:{serverId}` (Broadcast `chat`)
 - 전체 팀 모집 공지: Postgres Changes on `recruit_posts` (INSERT/UPDATE)
 - 팀플 서버 자유 채팅: `team:{roomId}` (Broadcast `chat` + `team_messages` 저장)

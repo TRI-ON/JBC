@@ -1,4 +1,5 @@
-export type CharacterId = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
+export type CharacterPose = "stand" | "sit";
+export type CharacterDirection = "front" | "back" | "left" | "right";
 
 export type EmojiCode =
   | "STUDYING"
@@ -12,7 +13,6 @@ export type RecruitStatus = "open" | "confirmed" | "closed";
 export interface Profile {
   id: string;
   nickname: string;
-  character_id: CharacterId;
   created_at: string;
 }
 
@@ -45,9 +45,10 @@ export interface TeamMessage {
 export interface PlayerMovePayload {
   userId: string;
   nickname: string;
-  characterId: CharacterId;
   x: number;
   y: number;
+  pose: CharacterPose;
+  direction: CharacterDirection;
   seatId?: string | null;
 }
 
