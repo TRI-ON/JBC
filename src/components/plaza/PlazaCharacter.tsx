@@ -7,6 +7,8 @@ import {
   getCharacterSprite,
 } from "@/constants/characters";
 import {
+  CARD_TAIL_GAP_EM,
+  CARD_TAIL_HEIGHT_EM,
   CHARACTER_HEIGHT_PERCENT,
   LABEL_FONT_CQW,
   LABEL_GAP_CQW,
@@ -292,7 +294,11 @@ export default function PlazaCharacter({
             zIndex: PROFILE_CARD_Z_INDEX,
           }}
         >
-          <div className="mb-[0.25em]">
+          <div
+            style={{
+              marginBottom: `${CARD_TAIL_HEIGHT_EM + CARD_TAIL_GAP_EM}em`,
+            }}
+          >
             <PlazaProfileCard
               user={user}
               isMe={isMe}

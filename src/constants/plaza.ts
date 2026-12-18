@@ -116,5 +116,16 @@ export const CHEER_SENT_NOTICE_MS = 2_500;
 export const CHEER_TOAST_DURATION_MS = 3_500;
 /** 열린 프로필 카드 z-index: 내 이름표(100000)보다 위. 하단 상태 버튼은 광장 영역 밖이라 항상 카드보다 위 */
 export const PROFILE_CARD_Z_INDEX = 200000;
-/** 프로필 카드 배경 */
-export const UI_CARD_BG = "rgba(35, 27, 22, 0.88)";
+/** 프로필 카드 배경: 따뜻한 다크 브라운 + 약간의 투명도 (꼬리도 같은 값) */
+export const UI_CARD_BG = "rgba(74, 52, 38, 0.85)";
+/** 프로필 카드 뒤 흐림 (px) */
+export const CARD_BLUR_PX = 4;
+/** 프로필 카드 모서리 둥글기 (카드 글자 크기 대비 em) */
+export const CARD_RADIUS_EM = 0.9;
+/** 말풍선 꼬리: 높이 / 밑변 너비 (카드 글자 크기 대비 em). 높이만큼 카드와 이름표 간격이 벌어짐 */
+export const CARD_TAIL_HEIGHT_EM = 0.55;
+export const CARD_TAIL_WIDTH_EM = 1;
+/** 꼬리 끝과 이름표 사이 남기는 작은 틈 (em) */
+export const CARD_TAIL_GAP_EM = 0.1;
+/** 🍠 버튼 안 아이콘 크기 (버튼 글자 대비 em) */
+export const CHEER_ICON_SIZE_EM = 1.3;

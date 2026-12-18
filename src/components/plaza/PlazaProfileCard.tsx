@@ -1,6 +1,15 @@
 "use client";
 
-import { UI_ACCENT, UI_ACCENT_TEXT, UI_CARD_BG } from "@/constants/plaza";
+import {
+  CARD_BLUR_PX,
+  CARD_RADIUS_EM,
+  CARD_TAIL_HEIGHT_EM,
+  CARD_TAIL_WIDTH_EM,
+  CHEER_ICON_SIZE_EM,
+  UI_ACCENT,
+  UI_ACCENT_TEXT,
+  UI_CARD_BG,
+} from "@/constants/plaza";
 import { CHEER_SENT_MESSAGE } from "@/lib/plaza/formatCheer";
 import type { PlazaUser } from "@/types/plaza";
 
@@ -37,8 +46,12 @@ export default function PlazaProfileCard({
     <div
       role="group"
       aria-label={`${user.nickname} 프로필`}
-      className="flex min-w-[9em] flex-col items-center gap-[0.4em] rounded-lg px-[0.9em] py-[0.6em] text-white shadow-lg backdrop-blur"
-      style={{ background: UI_CARD_BG }}
+      className="relative flex min-w-[9em] flex-col items-center gap-[0.4em] px-[0.9em] py-[0.6em] text-white shadow-lg"
+      style={{
+        background: UI_CARD_BG,
+        borderRadius: `${CARD_RADIUS_EM}em`,
+        backdropFilter: `blur(${CARD_BLUR_PX}px)`,
+      }}
     >
       {department && (
         <span className="text-[0.9em] font-medium leading-tight">
@@ -51,10 +64,17 @@ export default function PlazaProfileCard({
             type="button"
             disabled={cooling}
             onClick={onCheer}
-            className="rounded-full px-[0.9em] py-[0.35em] font-medium transition hover:brightness-110 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:brightness-100"
+            className="flex items-center gap-[0.3em] rounded-full px-[0.9em] py-[0.35em] font-medium transition hover:brightness-110 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:brightness-100"
             style={{ background: UI_ACCENT, color: UI_ACCENT_TEXT }}
           >
-            {cooling ? `🍠 ${cooldownSec}초 후 다시` : "🍠 군고구마 건네기"}
+            <span
+              aria-hidden
+              className="leading-none"
+              style={{ fontSize: `${CHEER_ICON_SIZE_EM}em` }}
+            >
+              🍠
+            </span>
+            {cooling ? `${cooldownSec}초 후 다시` : "군고구마 건네기"}
           </button>
           {justSent && (
             <span
@@ -67,6 +87,18 @@ export default function PlazaProfileCard({
           )}
         </>
       )}
+      {/* 말풍선 꼬리: 카드 아래 가운데, 아래 이름표를 가리킴 (카드와 겹치지 않게 바깥에 붙여서 투명도가 겹쳐 진해지지 않음) */}
+      <span
+        aria-hidden
+        className="absolute left-1/2 top-full -translate-x-1/2"
+        style={{
+          width: `${CARD_TAIL_WIDTH_EM}em`,
+          height: `${CARD_TAIL_HEIGHT_EM}em`,
+          background: UI_CARD_BG,
+          backdropFilter: `blur(${CARD_BLUR_PX}px)`,
+          clipPath: "polygon(0 0, 100% 0, 50% 100%)",
+        }}
+      />
     </div>
   );
 }
