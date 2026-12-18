@@ -10,9 +10,6 @@ import {
   ANIM_CHEER_FLOAT_MS,
   ANIM_HOP_HEIGHT_RATIO,
   ANIM_HOP_MS,
-  ANIM_STEAM_COUNT,
-  ANIM_STEAM_MS,
-  ANIM_STEAM_STAGGER_MS,
   ANIM_STATUS_BOUNCE_MS,
   CARD_TAIL_GAP_EM,
   CARD_TAIL_HEIGHT_EM,
@@ -40,6 +37,8 @@ import {
   PLAZA_CAMPFIRE,
   PLAZA_STATUS_MAP,
   PROFILE_CARD_Z_INDEX,
+  STEAM_RECEIVE,
+  STEAM_SEND,
   SHADOW_ASPECT,
   SHADOW_MAX_OPACITY,
   SHADOW_MIN_OPACITY,
@@ -156,6 +155,9 @@ export default function PlazaCharacter({
     LABEL_FONT_CQW *
     Math.max(LABEL_MIN_RATIO, 1 + (scale - 1) * LABEL_PERSPECTIVE_FACTOR);
   const z = Math.round(seat.y * 20); // 20배: 이름표가 z+1이라 다음 캐릭터와 안 겹치게
+
+  // 김: 보낼 때(상대 머리 위)는 은은하게, 받을 때(내 머리 위)는 풍성하게
+  const steam = isMe ? STEAM_RECEIVE : STEAM_SEND;
 
   // 내 캐릭터가 응원을 받을 때(🍠 효과 키가 새로 바뀔 때)만 한 번 폴짝. 보낼 때 상대 캐릭터는 폴짝 없음
   const [prevFloatKey, setPrevFloatKey] = useState(floatKey);
@@ -331,16 +333,22 @@ export default function PlazaCharacter({
             } as CSSProperties
           }
         >
-          {Array.from({ length: ANIM_STEAM_COUNT }, (_, i) => (
+          {Array.from({ length: steam.count }, (_, i) => (
             <span
               key={i}
               aria-hidden
               className="plaza-steam"
               style={
                 {
-                  left: `${15 + (i * 70) / (ANIM_STEAM_COUNT - 1)}%`,
-                  "--plaza-steam-dur": `${ANIM_STEAM_MS}ms`,
-                  animationDelay: `${ANIM_STEAM_STAGGER_MS * i}ms`,
+                  left: `${steam.leftMinPercent + (i * (steam.leftMaxPercent - steam.leftMinPercent)) / (steam.count - 1)}%`,
+                  "--plaza-steam-dur": `${steam.durationMs}ms`,
+                  "--steam-w": `${steam.widthEm}em`,
+                  "--steam-h": `${steam.heightEm}em`,
+                  "--steam-rise": `${steam.riseEm}em`,
+                  "--steam-peak": steam.peakOpacity,
+                  "--steam-alpha": steam.alpha,
+                  "--steam-bottom": `${steam.bottomPercent}%`,
+                  animationDelay: `${steam.startDelayMs + steam.staggerMs * i}ms`,
                 } as CSSProperties
               }
             />

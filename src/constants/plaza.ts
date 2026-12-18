@@ -144,8 +144,37 @@ export const ANIM_STATUS_BOUNCE_MS = 350;
 /** 응원 받는 캐릭터가 폴짝 뛰는 시간 / 점프 높이 (캐릭터 키 대비 비율) */
 export const ANIM_HOP_MS = 400;
 export const ANIM_HOP_HEIGHT_RATIO = 0.1;
-/** 🍠 위로 피어오르는 김 한 줄의 재생 시간 / 줄 사이 시작 간격 */
-export const ANIM_STEAM_MS = 750;
-export const ANIM_STEAM_STAGGER_MS = 90;
-/** 김 줄 수 (🍠 폭 안에 고르게 배치) */
-export const ANIM_STEAM_COUNT = 5;
+/**
+ * 🍠 위로 피어오르는 김. 보낼 때(상대 머리 위)는 은은하게, 받을 때(내 머리 위)는 풍성하게.
+ * count: 줄 수 / durationMs: 한 줄 재생 시간 / startDelayMs·staggerMs: 첫 줄 시작 지연·줄 사이 간격
+ * leftMinPercent~leftMaxPercent: 🍠 폭 안에서 줄이 놓이는 범위 / widthEm·heightEm: 한 줄 크기(🍠 글자 대비)
+ * riseEm: 올라가는 높이 / peakOpacity·alpha: 가장 진할 때 투명도·줄 아래쪽 진하기 / bottomPercent: 시작 높이(🍠 아래변 기준 %)
+ */
+export const STEAM_SEND = {
+  count: 3,
+  durationMs: 800,
+  startDelayMs: 150,
+  staggerMs: 150,
+  leftMinPercent: 20,
+  leftMaxPercent: 80,
+  widthEm: 0.12,
+  heightEm: 0.5,
+  riseEm: 0.9,
+  peakOpacity: 0.65,
+  alpha: 0.85,
+  bottomPercent: 85,
+} as const;
+export const STEAM_RECEIVE = {
+  count: 5,
+  durationMs: 750,
+  startDelayMs: 0,
+  staggerMs: 90,
+  leftMinPercent: 15,
+  leftMaxPercent: 85,
+  widthEm: 0.13,
+  heightEm: 0.8,
+  riseEm: 1.4,
+  peakOpacity: 0.9,
+  alpha: 0.95,
+  bottomPercent: 80,
+} as const;
