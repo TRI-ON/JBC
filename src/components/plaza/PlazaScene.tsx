@@ -29,6 +29,7 @@ import { SEATS, type Seat } from "@/constants/seats";
 import type { PlazaCheer, PlazaStatus, PlazaUser } from "@/types/plaza";
 import PlazaCharacter from "./PlazaCharacter";
 import PlazaCheerToast from "./PlazaCheerToast";
+import { useCheerToast } from "./useCheerToast";
 import { hasProfileCardContent } from "./PlazaProfileCard";
 
 interface Props {
@@ -63,6 +64,9 @@ export default function PlazaScene({
 }: Props) {
   const me = users.find((u) => u.userId === myUserId);
   const scrollRef = useRef<HTMLDivElement>(null);
+
+  // 받은 응원 토스트 묶음 (🍠 내려오기·폴짝·김은 토스트 1개당 1번)
+  const cheerToast = useCheerToast(cheers, onCheerShown);
 
   // 열린 프로필 카드 (한 번에 하나). 그 사람이 퇴장하면 렌더 중에 바로 닫음
   const [openUserId, setOpenUserId] = useState<string | null>(null);
@@ -234,7 +238,7 @@ export default function PlazaScene({
                 // 내 캐릭터: 지금 토스트가 떠 있는 응원 / 다른 캐릭터: 내가 보낸 횟수
                 floatKey={
                   user.userId === myUserId
-                    ? (cheers[0]?.id ?? null)
+                    ? (cheerToast.group.length > 0 ? cheerToast.groupKey : null)
                     : (sentCount[user.userId] ?? null)
                 }
               />
@@ -244,7 +248,11 @@ export default function PlazaScene({
       </div>
 
       {/* 받은 응원 토스트 (화면 위쪽 가운데 고정) */}
-      <PlazaCheerToast cheers={cheers} onShown={onCheerShown} />
+      <PlazaCheerToast
+        group={cheerToast.group}
+        groupKey={cheerToast.groupKey}
+        leaving={cheerToast.leaving}
+      />
 
       {/* 하단 상태 버튼 (스크롤과 무관하게 화면 하단 고정) */}
       <div className="absolute inset-x-0 bottom-0 z-[10000] flex justify-center gap-2 max-[389px]:gap-1.5 max-[339px]:gap-1 px-3 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3">

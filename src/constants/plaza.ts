@@ -197,3 +197,10 @@ export const STEAM_RECEIVE = {
   alpha: 0.95,
   bottomPercent: 80,
 } as const;
+
+/** 토스트가 합쳐지며 연장되더라도 처음 뜬 시점부터 최대 이 시간까지만 표시 */
+export const CHEER_TOAST_MAX_MS = 7_000;
+/** 토스트 한 개에 이름을 나열하는 최대 인원 (초과하면 "<가장 최근 2명> 외 N명") */
+export const CHEER_TOAST_MAX_NAMES = 3;
+/** "외 N명" 형태일 때 이름으로 보여주는 가장 최근 인원 수 */
+export const CHEER_TOAST_OVERFLOW_NAMES = 2;

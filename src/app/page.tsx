@@ -29,14 +29,16 @@ function createMockUsers(): PlazaUser[] {
 
 // TODO: 실시간 담당이 Broadcast cheer 수신(targetUserId === 내 id만)으로 교체
 const MOCK_CHEERS: Array<{ delayMs: number; cheer: PlazaCheer }> = [
-  {
-    delayMs: 3000,
-    cheer: { id: "mock-cheer-1", targetUserId: MY_USER_ID, senderNickname: "모닥이", senderDepartment: "컴퓨터공학과" },
-  },
-  {
-    delayMs: 6000,
-    cheer: { id: "mock-cheer-2", targetUserId: MY_USER_ID, senderNickname: "코딩왕", senderDepartment: null },
-  },
+  // 1명씩 (학과 있음 / 없음)
+  { delayMs: 3000, cheer: { id: "mock-cheer-1", targetUserId: MY_USER_ID, senderNickname: "모닥이", senderDepartment: "컴퓨터공학과" } },
+  { delayMs: 8000, cheer: { id: "mock-cheer-2", targetUserId: MY_USER_ID, senderNickname: "코딩왕", senderDepartment: null } },
+  // 한 번에 3개 → 한 토스트로 합쳐짐
+  { delayMs: 12000, cheer: { id: "mock-cheer-3", targetUserId: MY_USER_ID, senderNickname: "별빛", senderDepartment: "디자인학과" } },
+  { delayMs: 12000, cheer: { id: "mock-cheer-4", targetUserId: MY_USER_ID, senderNickname: "하늘", senderDepartment: "경영학과" } },
+  { delayMs: 12000, cheer: { id: "mock-cheer-5", targetUserId: MY_USER_ID, senderNickname: "달빛", senderDepartment: "음악학과" } },
+  // 토스트가 떠 있는 동안 2개 더 (같은 토스트에 합쳐지고 시간 연장, 최대 7초)
+  { delayMs: 14000, cheer: { id: "mock-cheer-6", targetUserId: MY_USER_ID, senderNickname: "밤톨", senderDepartment: "건축학과" } },
+  { delayMs: 16000, cheer: { id: "mock-cheer-7", targetUserId: MY_USER_ID, senderNickname: "모닥이", senderDepartment: "컴퓨터공학과" } },
 ];
 
 export default function HomePage() {

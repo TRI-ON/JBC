@@ -26,9 +26,11 @@
 }
 
 .plaza-toast {
-  animation:
-    plaza-toast-in var(--plaza-in) ease-out both,
-    plaza-toast-out var(--plaza-out) ease-in var(--plaza-out-delay) forwards;
+  animation: plaza-toast-in var(--plaza-in) ease-out both;
+}
+/* 표시 시간이 끝나기 직전(합쳐지며 연장될 수 있어 JS가 시점을 정함)에 붙는 클래스 */
+.plaza-toast-leaving {
+  animation: plaza-toast-out var(--plaza-out) ease-in forwards;
 }
 .plaza-pop {
   transform-origin: 50% 100%;
@@ -45,6 +47,7 @@
 /* 모션 줄이기 설정: 애니메이션 끔 (떠오르는 🍠은 아예 숨김) */
 @media (prefers-reduced-motion: reduce) {
   .plaza-toast,
+  .plaza-toast-leaving,
   .plaza-pop,
   .plaza-icon-bounce {
     animation: none;
