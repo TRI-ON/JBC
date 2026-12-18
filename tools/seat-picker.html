@@ -155,16 +155,37 @@ function lexAt(text, i) {
   throw new ParseError(`${line}줄: 해석할 수 없는 문자 "${c}"`);
 }
 
+// 주석·문자열 안은 건너뛰고 코드 위치에서만 needle(문자열 또는 sticky 정규식)을 찾는다. 못 찾으면 null
+function findCode(text, needle, from = 0) {
+  let i = from;
+  while (i < text.length) {
+    if (text.startsWith('//', i)) { const e = text.indexOf('\n', i); i = e < 0 ? text.length : e + 1; continue; }
+    if (text.startsWith('/*', i)) { const e = text.indexOf('*/', i + 2); i = e < 0 ? text.length : e + 2; continue; }
+    const c = text[i];
+    if (c === '"' || c === "'" || c === '`') {
+      i++;
+      while (i < text.length && text[i] !== c && text[i] !== '\n') i += text[i] === '\\' ? 2 : 1;
+      i++; continue;
+    }
+    if (typeof needle === 'string') { if (text.startsWith(needle, i)) return { i, end: i + needle.length }; }
+    else { needle.lastIndex = i; const m = needle.exec(text); if (m) return { i, end: i + m[0].length }; }
+    i++;
+  }
+  return null;
+}
+const declRe = /export\s+const\s+SEATS(?![\w$])/y;
+
 const KEYS = ['id', 'x', 'y', 'type', 'facing'];
 const show = tk => tk.t === 'eof' ? '파일 끝' : tk.t === 'str' || tk.t === 'num' || tk.t === 'id' ? `"${tk.v}"` : `"${tk.t}"`;
 
 function parseSeats(text) {
   const fail = msg => ({ ok: false, errors: [msg] });
-  const decl = text.indexOf('export const SEATS');
-  if (decl < 0) return fail('export const SEATS 배열을 찾지 못했어요.');
-  const eq = text.indexOf('=', decl);
-  const open = eq < 0 ? -1 : text.indexOf('[', eq);   // 타입 표기(: Seat[])의 [ 는 = 앞이라 건너뜀
-  if (open < 0) return fail('SEATS 배열의 [ 를 찾지 못했어요.');
+  const decl = findCode(text, declRe);       // 주석 안의 export const SEATS 는 무시
+  if (!decl) return fail('export const SEATS 배열을 찾지 못했어요.');
+  const eq = findCode(text, '=', decl.end);
+  const br = eq && findCode(text, '[', eq.end);   // 타입 표기(: Seat[])의 [ 는 = 앞이라 건너뜀, 주석 안의 [ 도 무시
+  if (!br) return fail('SEATS 배열의 [ 를 찾지 못했어요.');
+  const open = br.i;
 
   const errors = [], list = [], seen = new Set();
   let pos = open + 1, close = -1;
@@ -195,7 +216,7 @@ function parseSeats(text) {
       // 한 항목 검증 (오류는 모아서 한꺼번에 보여줌)
       const name = typeof obj.id === 'string' ? obj.id : `${startLine}줄 항목`;
       for (const k of ['id', 'x', 'y', 'type']) if (!(k in obj)) errors.push(`${name}: 필드 "${k}" 가 없어요`);
-      if (typeof obj.id === 'string' && !/^[\w-]+$/.test(obj.id)) errors.push(`${name}: id에는 영문·숫자·_·- 만 쓸 수 있어요`);
+      if (typeof obj.id === 'string' && !/^(bench|spawn)-\d+$/.test(obj.id)) errors.push(`${name}: id는 "bench-숫자" 또는 "spawn-숫자" 형식이어야 해요`);
       if ('id' in obj && typeof obj.id !== 'string') errors.push(`${name}: id는 문자열이어야 해요`);
       for (const k of ['x', 'y']) {
         if (k in obj && typeof obj[k] !== 'number') errors.push(`${name}: ${k}는 숫자여야 해요`);
@@ -205,7 +226,7 @@ function parseSeats(text) {
       if ('facing' in obj && obj.facing !== 'front' && obj.facing !== 'back') errors.push(`${name}: facing은 "front" 또는 "back"이어야 해요`);
       if (obj.type === 'bench' && !('facing' in obj)) errors.push(`${name}: bench에는 facing이 필요해요`);
       if (obj.type === 'spawn' && 'facing' in obj) errors.push(`${name}: spawn에는 facing을 쓸 수 없어요`);
-      if (typeof obj.id === 'string' && typeof obj.type === 'string' && !obj.id.startsWith(obj.type + '-')) errors.push(`${name}: id는 "${obj.type}-숫자" 형식이어야 해요`);
+      if (typeof obj.id === 'string' && /^(bench|spawn)-\d+$/.test(obj.id) && (obj.type === 'bench' || obj.type === 'spawn') && !obj.id.startsWith(obj.type + '-')) errors.push(`${name}: id는 "${obj.type}-숫자" 형식이어야 해요`);
       if (typeof obj.id === 'string') { if (seen.has(obj.id)) errors.push(`id 중복: ${obj.id}`); seen.add(obj.id); }
       list.push(obj);
 
@@ -224,6 +245,7 @@ function parseSeats(text) {
   }
   if (!errors.length && !list.length) errors.push('좌표를 찾지 못했어요.');
   if (errors.length) return { ok: false, errors };
+  for (const o of list) { o.x = r1(o.x); o.y = r1(o.y); }   // 드래그·입력과 같은 규칙(소수 한 자리)으로 맞춤 → 화면 값 = 내보내기 값
   return { ok: true, list, head: text.slice(0, open), tail: text.slice(close) };
 }
 
@@ -281,8 +303,10 @@ const clamp100 = v => Math.min(100, Math.max(0, v));
 // 이미지 밖(드래그 등)에서도 항상 0~100 안으로 맞춘 좌표를 돌려준다
 function pctFromEvent(e) {
   const r = bg.getBoundingClientRect();
+  if (!(r.width > 0 && r.height > 0)) return null;   // 이미지 로딩 중(크기 0)
   const x = r1(clamp100((e.clientX - r.left) / r.width * 100));
   const y = r1(clamp100((e.clientY - r.top) / r.height * 100));
+  if (!Number.isFinite(x) || !Number.isFinite(y)) return null;
   return { x, y, px: Math.round(x / 100 * bg.naturalWidth), py: Math.round(y / 100 * bg.naturalHeight) };
 }
 
@@ -304,9 +328,11 @@ wrap.addEventListener('mousedown', e => {
 });
 window.addEventListener('mousemove', e => {
   if (!drag) return;
-  moved = true;
   const p = pctFromEvent(e);
+  if (!p) return;                                  // 계산 불가하면 아무것도 바꾸지 않음
   const s = seats.find(v => v.id === drag);
+  if (!s) { drag = null; return; }
+  moved = true;
   s.x = p.x; s.y = p.y;
   const el = wrap.querySelector(`.dot[data-id="${drag}"]`);
   el.style.left = s.x + '%'; el.style.top = s.y + '%';
@@ -316,7 +342,8 @@ window.addEventListener('mouseup', () => { if (drag) { drag = null; regen(); } }
 wrap.addEventListener('click', e => {
   if (moved) { moved = false; return; }
   if (e.target.closest('.dot')) return;
-  setPick(pctFromEvent(e));
+  const p = pctFromEvent(e);
+  if (p) setPick(p);
 });
 
 $('applyPick').onclick = () => {
@@ -350,18 +377,23 @@ function info(msg, isError = false) {
 }
 
 const copy = async (text, btn) => {
+  let ok = false;
   try {
     await navigator.clipboard.writeText(text);
+    ok = true;
   } catch {
     const ta = document.createElement('textarea');   // clipboard API 불가 시(file:// 등) 폴백
     ta.value = text;
     ta.style.cssText = 'position:fixed;opacity:0';
     document.body.appendChild(ta);
-    ta.select();
-    document.execCommand('copy');
+    try { ta.select(); ok = document.execCommand('copy') === true; } catch { ok = false; }
     ta.remove();
   }
-  const t = btn.textContent; btn.textContent = '복사됨!'; setTimeout(() => btn.textContent = t, 900);
+  if (ok) info('');
+  else info('복사에 실패했어요. 브라우저가 복사를 막았어요. 직접 선택(Ctrl+C)해서 복사해 주세요.', true);
+  const t = btn.dataset.label || (btn.dataset.label = btn.textContent);
+  btn.textContent = ok ? '복사됨!' : '복사 실패';
+  setTimeout(() => btn.textContent = t, 900);
 };
 $('copyPos').onclick = e => last && copy(`x: ${last.x}, y: ${last.y}`, e.target);
 $('copyOut').onclick = e => { if (seats.length) copy($('out').value, e.target); };
@@ -388,6 +420,7 @@ function loadText(text, label) {
     info(`${label}: 불러오지 않았습니다 (기존 데이터 유지) → ${shown}`, true);
     return;
   }
+  drag = null; moved = false;   // 진행 중이던 드래그는 취소 (없어진 좌표를 계속 끌지 않게)
   head = res.head; tail = res.tail; seats = res.list; sel = null; render();
   info(`불러옴: ${label}`);
 }
@@ -432,7 +465,7 @@ async function autoLoad(my) {
         if (!r.ok) continue;
         const t = await r.text();
         if (my !== loadSeq) return;
-        if (!t.includes('export const SEATS')) continue;   // 엉뚱한 응답(SPA fallback 등)은 건너뜀
+        if (!findCode(t, declRe)) continue;   // 엉뚱한 응답(SPA fallback 등)은 건너뜀
         loadText(t, 'src/constants/seats.ts');
         return;
       } catch { if (my !== loadSeq) return; }
