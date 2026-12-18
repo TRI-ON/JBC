@@ -144,9 +144,13 @@ export default function LoginPage() {
         if (attemptId !== authAttemptRef.current) return;
 
         if (profileError) {
-          throw new Error(
-            "프로필 정보를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요."
+          setUserId(data.user.id);
+          setHasExistingProfile(false);
+          setUsername(extractUsernameFromEmail(data.user.email) ?? cleanUsername);
+          setError(
+            "로그인은 되었지만 프로필을 불러오지 못했습니다. 아래에서 다시 저장하거나 새로고침해 주세요."
           );
+          return;
         }
 
         if (profile?.nickname && profile?.username) {
@@ -176,6 +180,8 @@ export default function LoginPage() {
           .eq("username", cleanUsername)
           .maybeSingle();
 
+        if (attemptId !== authAttemptRef.current) return;
+
         if (existing) {
           throw new Error("이미 사용 중인 아이디입니다.");
         }
@@ -194,6 +200,8 @@ export default function LoginPage() {
           );
         }
 
+        if (attemptId !== authAttemptRef.current) return;
+
         // Auth 계정 생성 성공 즉시 비밀번호 초기화 및 온보딩 상태 전환
         setPassword("");
         setUserId(data.user.id);
@@ -211,6 +219,8 @@ export default function LoginPage() {
           { onConflict: "id" }
         );
 
+        if (attemptId !== authAttemptRef.current) return;
+
         if (profileError) {
           if (profileError.code === "23505") {
             throw new Error("이미 사용 중인 아이디 또는 닉네임입니다.");
@@ -224,11 +234,14 @@ export default function LoginPage() {
         router.refresh();
       }
     } catch (err) {
+      if (attemptId !== authAttemptRef.current) return;
       setError(
         err instanceof Error ? err.message : "인증 처리 중 오류가 발생했습니다."
       );
     } finally {
-      setLoading(false);
+      if (attemptId === authAttemptRef.current) {
+        setLoading(false);
+      }
     }
   }
 
@@ -248,6 +261,7 @@ export default function LoginPage() {
       return;
     }
 
+    const attemptId = authAttemptRef.current;
     setError(null);
     setLoading(true);
 
@@ -259,6 +273,7 @@ export default function LoginPage() {
         ? await supabase
             .from("profiles")
             .update({
+              username: cleanUsername,
               nickname: trimmedNickname,
               department: trimmedDepartment,
             })
@@ -274,6 +289,8 @@ export default function LoginPage() {
             { onConflict: "id" }
           );
 
+      if (attemptId !== authAttemptRef.current) return;
+
       if (saveError) {
         if (saveError.code === "23505") {
           throw new Error("이미 사용 중인 아이디 또는 닉네임입니다.");
@@ -284,11 +301,14 @@ export default function LoginPage() {
       router.replace("/");
       router.refresh();
     } catch (err) {
+      if (attemptId !== authAttemptRef.current) return;
       setError(
         err instanceof Error ? err.message : "프로필 저장 중 오류가 발생했습니다."
       );
     } finally {
-      setLoading(false);
+      if (attemptId === authAttemptRef.current) {
+        setLoading(false);
+      }
     }
   }
 
