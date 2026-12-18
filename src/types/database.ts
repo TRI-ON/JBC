@@ -1,3 +1,5 @@
+import type { PlazaStatus } from "@/types/plaza";
+
 export type Json =
   | string
   | number
@@ -8,6 +10,14 @@ export type Json =
 
 export type RoomType = "plaza" | "chat" | "team";
 export type RoomMemberRole = "owner" | "member";
+
+export type { PlazaStatus };
+
+export interface CheerEventPayload {
+  targetUserId: string;
+  senderNickname: string;
+  senderDepartment: string | null;
+}
 
 export interface Database {
   public: {
