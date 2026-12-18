@@ -30,24 +30,36 @@ interface Props {
 const SEAT_BY_ID = new Map<string, Seat>(SEATS.map((s) => [s.id, s]));
 const { width: BG_W, height: BG_H } = PLAZA_BACKGROUND;
 
+/** 광장 가로 x%가 화면 가운데 오도록 스크롤 (스크롤 범위 안으로 보정) */
+function scrollToXPercent(el: HTMLElement, xPercent: number) {
+  const maxScroll = Math.max(0, el.scrollWidth - el.clientWidth);
+  const target = (el.scrollWidth * xPercent) / 100 - el.clientWidth / 2;
+  el.scrollLeft = Math.min(maxScroll, Math.max(0, target));
+}
+
 export default function PlazaScene({ users, myUserId, onStatusChange }: Props) {
   const me = users.find((u) => u.userId === myUserId);
   const scrollRef = useRef<HTMLDivElement>(null);
 
-  // 처음 열 때 한 번만: 내 캐릭터가 화면 가로 가운데 오도록 스크롤.
-  // 내 캐릭터/자리를 못 찾으면 모닥불 기준. 스크롤 범위를 넘지 않게 맞춤 (PC는 범위가 0이라 영향 없음)
-  const mySeat = me ? SEAT_BY_ID.get(me.seatId) : undefined;
-  const initialTargetX = mySeat ? mySeat.x : PLAZA_CAMPFIRE.x;
-  const didInitialScroll = useRef(false);
+  // 가로 스크롤 초기 위치 (스크롤할 폭이 없는 PC는 영향 없음):
+  //  1) 내 캐릭터가 아직 없으면 모닥불 기준으로 한 번 맞춤
+  //  2) 내 캐릭터가 처음 users에 나타났을 때 한 번만 내 캐릭터 기준으로 맞춤
+  //  이후에는 다시 옮기지 않음 (사용자가 직접 스크롤한 위치 유지)
+  const mySeatX = me ? SEAT_BY_ID.get(me.seatId)?.x : undefined;
+  const didCampfireScroll = useRef(false);
+  const didMyScroll = useRef(false);
   useLayoutEffect(() => {
-    if (didInitialScroll.current) return;
     const el = scrollRef.current;
-    if (!el) return;
-    didInitialScroll.current = true;
-    const maxScroll = Math.max(0, el.scrollWidth - el.clientWidth);
-    const target = (el.scrollWidth * initialTargetX) / 100 - el.clientWidth / 2;
-    el.scrollLeft = Math.min(maxScroll, Math.max(0, target));
-  }, [initialTargetX]);
+    if (!el || didMyScroll.current) return;
+    if (mySeatX !== undefined) {
+      scrollToXPercent(el, mySeatX);
+      didMyScroll.current = true;
+      didCampfireScroll.current = true;
+    } else if (!didCampfireScroll.current) {
+      scrollToXPercent(el, PLAZA_CAMPFIRE.x);
+      didCampfireScroll.current = true;
+    }
+  }, [mySeatX]);
 
   return (
     <div className="fixed inset-0 overflow-hidden bg-black">
