@@ -67,6 +67,8 @@ export const LABEL_FONT_CQW = 0.6;
 export const LABEL_PERSPECTIVE_FACTOR = 1;
 /** 먼 곳 이름표가 너무 작아지지 않게 하는 최소 비율 (1.0 기준 글자 크기 대비) */
 export const LABEL_MIN_RATIO = 0.6;
+/** 이름표 글자 최소 크기 (화면 px). 먼 캐릭터도 이 아래로는 작아지지 않음 */
+export const LABEL_MIN_FONT_PX = 12;
 /** 머리 꼭대기와 이름표(내 캐릭터는 ▼ 포함) 아래쪽 사이 간격 (배경 가로 대비 %, 모든 캐릭터 동일) */
 export const LABEL_GAP_CQW = 0.4;
 /** 이름표 상태 아이콘 크기 (이름표 글자 크기 대비 em) */
@@ -80,6 +82,11 @@ export const BACKGROUND_BRIGHTNESS = 0.9;
 /** 화면 가장자리 비네트 진하기 (0~1, 0 = 없음) 와 어두워지기 시작하는 반경(%) */
 export const VIGNETTE_STRENGTH = 0.25;
 export const VIGNETTE_CLEAR_PERCENT = 55;
+
+/** 내 캐릭터 강조: ▼ 크기(이름표 글자 대비 em), 발밑 링 두께(배경 가로 대비 %), glow 크기(%) */
+export const MY_ARROW_SIZE_EM = 2.5;
+export const MY_RING_WIDTH_CQW = 0.35;
+export const MY_RING_GLOW_CQW = 1;
 
 /**
  * 모닥불 스포트라이트(배경 전용 어둠): 모닥불 중심 반경 CLEAR 안은 투명,

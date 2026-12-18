@@ -10,6 +10,10 @@ import {
   CHARACTER_HEIGHT_PERCENT,
   LABEL_FONT_CQW,
   LABEL_GAP_CQW,
+  LABEL_MIN_FONT_PX,
+  MY_ARROW_SIZE_EM,
+  MY_RING_GLOW_CQW,
+  MY_RING_WIDTH_CQW,
   LABEL_MIN_RATIO,
   LABEL_PERSPECTIVE_FACTOR,
   LIGHT_BRIGHTNESS_FAR,
@@ -141,8 +145,9 @@ export default function PlazaCharacter({ user, seat, isMe }: Props) {
             height: `${shadowW * 1.1 * SHADOW_ASPECT}cqw`,
             left: `${(-shadowW * 1.1) / 2}cqw`,
             top: `${feetY - (shadowW * 1.1 * SHADOW_ASPECT) / 2}cqw`,
-            borderWidth: "0.15cqw",
+            borderWidth: `${MY_RING_WIDTH_CQW}cqw`,
             borderColor: UI_ACCENT,
+            boxShadow: `0 0 ${MY_RING_GLOW_CQW}cqw ${UI_ACCENT}, inset 0 0 ${MY_RING_GLOW_CQW * 0.6}cqw ${UI_ACCENT}`,
             zIndex: z - 1,
           }}
         />
@@ -175,15 +180,20 @@ export default function PlazaCharacter({ user, seat, isMe }: Props) {
           // 이름표 아래변 = 원근 배율이 적용된 머리 꼭대기(앵커 위 -top) + 고정 간격
           bottom: `${-top + LABEL_GAP_CQW}cqw`,
           transform: "translateX(-50%)",
-          fontSize: `${labelFont}cqw`,
+          // 화면 기준 최소 글자 크기 보장 (상태 아이콘·학과는 em이라 같이 커짐)
+          fontSize: `max(${LABEL_MIN_FONT_PX}px, ${labelFont}cqw)`,
           // 내 이름표만 맨 위, 나머지는 자기 캐릭터와 같은 순서(바로 위)
           zIndex: isMe ? 100000 : z + 1,
         }}
       >
         {isMe && (
           <span
-            className="mb-[0.15em] leading-none animate-bounce"
-            style={{ color: UI_ACCENT }}
+            className="mb-[0.1em] leading-none animate-bounce"
+            style={{
+              color: UI_ACCENT,
+              fontSize: `${MY_ARROW_SIZE_EM}em`,
+              textShadow: `0 0 0.35em ${UI_ACCENT}, 0 0.05em 0.1em rgba(0,0,0,0.5)`,
+            }}
           >
             ▼
           </span>
