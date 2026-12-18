@@ -34,13 +34,20 @@ export default function PlazaScene({ users, myUserId, onStatusChange }: Props) {
   const me = users.find((u) => u.userId === myUserId);
   const scrollRef = useRef<HTMLDivElement>(null);
 
-  // 처음 열면 모닥불이 화면 가운데 오도록 가로 스크롤 위치 맞추기
+  // 처음 열 때 한 번만: 내 캐릭터가 화면 가로 가운데 오도록 스크롤.
+  // 내 캐릭터/자리를 못 찾으면 모닥불 기준. 스크롤 범위를 넘지 않게 맞춤 (PC는 범위가 0이라 영향 없음)
+  const mySeat = me ? SEAT_BY_ID.get(me.seatId) : undefined;
+  const initialTargetX = mySeat ? mySeat.x : PLAZA_CAMPFIRE.x;
+  const didInitialScroll = useRef(false);
   useLayoutEffect(() => {
+    if (didInitialScroll.current) return;
     const el = scrollRef.current;
     if (!el) return;
-    el.scrollLeft =
-      (el.scrollWidth * PLAZA_CAMPFIRE.x) / 100 - el.clientWidth / 2;
-  }, []);
+    didInitialScroll.current = true;
+    const maxScroll = Math.max(0, el.scrollWidth - el.clientWidth);
+    const target = (el.scrollWidth * initialTargetX) / 100 - el.clientWidth / 2;
+    el.scrollLeft = Math.min(maxScroll, Math.max(0, target));
+  }, [initialTargetX]);
 
   return (
     <div className="fixed inset-0 overflow-hidden bg-black">
