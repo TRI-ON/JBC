@@ -18,7 +18,6 @@ export default function PlazaCheerToast({ group, groupKey, leaving }: Props) {
   return (
     <div
       role="status"
-      aria-live="polite"
       className="pointer-events-none absolute inset-x-0 top-0 z-[10001] flex justify-center px-4 pt-[max(1.75rem,calc(env(safe-area-inset-top)+0.75rem))]"
     >
       {group.length > 0 && (

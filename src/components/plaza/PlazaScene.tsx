@@ -38,9 +38,12 @@ interface Props {
   onStatusChange: (status: PlazaStatus) => void;
   /** 🍠 버튼을 눌렀을 때 (실제 전송은 실시간 담당) */
   onCheer: (targetUserId: string) => void;
-  /** 나에게 온 응원만 (targetUserId 필터링은 실시간 쪽 책임) */
+  /**
+   * 나에게 온 응원만 (targetUserId 필터링은 실시간 쪽 책임).
+   * 계약: 각 cheer의 id는 고유하고, onCheerShown(id)가 오면 부모가 목록에서 제거해야 함
+   */
   cheers: PlazaCheer[];
-  /** 토스트 표시가 끝난 응원 id: 부모가 cheers에서 제거 */
+  /** 토스트 표시가 끝난 응원 id: 부모가 cheers에서 제거 (제거하지 않으면 토스트가 다시 뜸) */
   onCheerShown: (cheerId: string) => void;
 }
 

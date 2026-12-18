@@ -13,6 +13,7 @@ import type { PlazaCheer } from "@/types/plaza";
  * - 떠 있는 토스트가 없으면 대기 중인 응원을 전부 모아 한 토스트로 띄움
  * - 떠 있는 동안 새 응원이 오면 같은 토스트에 합치고 표시 시간을 갱신 (처음부터 최대 CHEER_TOAST_MAX_MS)
  * - 끝나면 합쳐진 응원 모두 onShown으로 알림
+ * 계약: cheers의 id는 고유하고, onShown(id)가 오면 부모가 cheers에서 제거해야 함 (안 하면 다시 뜸)
  * group이 비어 있으면 토스트 없음. groupKey는 토스트 한 개당 하나 (🍠 내려오기 등 효과를 1번만 재생하는 키)
  */
 export function useCheerToast(

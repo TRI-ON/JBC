@@ -38,10 +38,5 @@ export function formatCheerParts(cheers: PlazaCheer[]): string[] {
   return [who, "군고구마를 건넸어요\u00A0🍠"];
 }
 
-/** 받는 사람 화면 문구 (한 줄 문자열) */
-export function formatCheerMessage(cheers: PlazaCheer[]): string {
-  return formatCheerParts(cheers).join(" ");
-}
-
 /** 보낸 사람 화면 문구 */
 export const CHEER_SENT_MESSAGE = "군고구마를 건넸어요 🍠";

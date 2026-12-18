@@ -66,9 +66,12 @@ export default function PlazaProfileCard({
         <>
           <button
             type="button"
-            disabled={cooling}
-            onClick={onCheer}
-            className="flex items-center gap-[0.3em] rounded-full px-[0.9em] py-[0.35em] font-medium transition hover:brightness-110 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:brightness-100"
+            // disabled 대신 aria-disabled: 쿨다운이 시작돼도 키보드 포커스를 잃지 않음
+            aria-disabled={cooling}
+            onClick={() => {
+              if (!cooling) onCheer();
+            }}
+            className="flex items-center gap-[0.3em] rounded-full px-[0.9em] py-[0.35em] font-medium transition hover:brightness-110 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white aria-disabled:cursor-not-allowed aria-disabled:opacity-60 aria-disabled:hover:brightness-100"
             style={{ background: UI_ACCENT, color: UI_ACCENT_TEXT }}
           >
             <span

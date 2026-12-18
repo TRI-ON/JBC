@@ -10,6 +10,7 @@ import {
   ANIM_CHEER_FLOAT_MS,
   ANIM_DROP_BOUNCE_HEIGHT_EM,
   ANIM_FLOAT_CARD_RISE_EM,
+  ANIM_FLOAT_RISE_EM,
   ANIM_FLOAT_CARD_START_EM,
   ANIM_DROP_BOUNCE_MS,
   ANIM_DROP_FADE_IN_MS,
@@ -254,9 +255,10 @@ export default function PlazaCharacter({
                       "--float-rise": `${ANIM_FLOAT_CARD_RISE_EM}em`,
                     }
                   : {
-                      left: 0,
+                      left: "0%",
                       bottom: `calc(${-top + LABEL_GAP_CQW}cqw + ${isMe ? 5.2 : 2.4}em)`,
                       zIndex: PROFILE_CARD_Z_INDEX,
+                      "--float-rise": `${ANIM_FLOAT_RISE_EM}em`,
                     }),
                 marginLeft: "-0.5em",
                 fontSize: onCard
@@ -268,7 +270,7 @@ export default function PlazaCharacter({
                 "--drop-fade-in": `${ANIM_DROP_FADE_IN_MS}ms`,
                 "--drop-fade-out": `${ANIM_DROP_FADE_OUT_MS}ms`,
                 "--drop-fade-out-delay": `${ANIM_DROP_MS - ANIM_DROP_FADE_OUT_MS}ms`,
-              } as unknown as CSSProperties
+              } as CSSProperties
             }
           >
             {/* 안쪽: 착지 후 통 튀는 효과(내 캐릭터만). 김은 이 안에서 🍠 위에 붙음 */}
@@ -413,7 +415,8 @@ export default function PlazaCharacter({
       {cardOpen && (
         <div
           onClick={(e) => e.stopPropagation()}
-          className="absolute flex flex-col items-center whitespace-nowrap"
+          // 이름표 복제 영역이 아래 이름표 버튼의 클릭·호버를 가로채지 않게 통과, 카드만 받음
+          className="pointer-events-none absolute flex flex-col items-center whitespace-nowrap"
           style={{
             left: 0,
             bottom: `${-top}cqw`,
@@ -424,7 +427,7 @@ export default function PlazaCharacter({
           }}
         >
           <div
-            className="relative"
+            className="pointer-events-auto relative"
             style={{
               marginBottom: `${CARD_TAIL_HEIGHT_EM + CARD_TAIL_GAP_EM}em`,
             }}
