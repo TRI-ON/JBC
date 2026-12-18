@@ -1,7 +1,7 @@
 # DB & Realtime 명세
 
 ## 에셋 네이밍 규칙
-- 캐릭터 스프라이트 (현재 광장 실사용 3종 기준, `public/sprites/chars/`):
+- 캐릭터 스프라이트 (현재 레포 미추적 / 예정 기준, `public/sprites/chars/`):
   - `char_stand_front.png`, `char_sit_front.png`, `char_sit_back.png`
 - 확장 초안(8방향 전환 시):
   - 서 있기: `char_stand_front.png`, `char_stand_back.png`, `char_stand_left.png`, `char_stand_right.png`
@@ -69,9 +69,10 @@
   ```
 - 보안/노출 정책:
   - 보낸 사람의 `userId`는 payload에 포함하지 않습니다.
-  - **받는 사람 화면:** 학과가 있으면 `"<학과> <닉네임>님이 군고구마를 건넸어요 🍠"`, 없으면 `"<닉네임>님이 군고구마를 건넸어요 🍠"` (답례 가능)
+  - **받는 사람 화면:** 학과가 있으면 `"<학과> <닉네임>님이 군고구마를 건넸어요 🍠"`, 없으면 `"<닉네임>님이 군고구마를 건넸어요 🍠"`
   - **보낸 사람 화면:** `"군고구마를 건넸어요 🍠"`
   - **그 외 접속자:** 미표시
+  - 답례 기능은 별도 식별 키/토큰 설계 확정 후 구현합니다.
 
 ### 3. 모닥불 그룹 채팅 (`campfire:{serverId}`)
 - **DB 저장 안 함:** 채팅 메시지는 DB에 저장하지 않고 Supabase Realtime Broadcast(`chat`)로만 송수신합니다.

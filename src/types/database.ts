@@ -214,5 +214,5 @@ export function formatCheerSenderLabel(
   department?: string | null
 ): string {
   const cleanDepartment = department?.trim();
-  return cleanDepartment ? `${cleanDepartment}${nickname}` : nickname;
+  return cleanDepartment ? `${cleanDepartment} ${nickname}` : nickname;
 }
