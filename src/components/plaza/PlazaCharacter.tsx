@@ -22,6 +22,9 @@ import {
   SHADOW_ASPECT,
   SHADOW_OPACITY,
   SHADOW_WIDTH_RATIO,
+  UI_ACCENT,
+  UI_ACCENT_LABEL_BG,
+  UI_LABEL_BG,
 } from "@/constants/plaza";
 import type { Seat } from "@/constants/seats";
 import type { PlazaUser } from "@/types/plaza";
@@ -102,13 +105,14 @@ export default function PlazaCharacter({ user, seat, isMe }: Props) {
       {isMe && (
         <div
           aria-hidden
-          className="absolute rounded-[50%] border-yellow-300"
+          className="absolute rounded-[50%] border-solid"
           style={{
             width: `${shadowW * 1.1}cqw`,
             height: `${shadowW * 1.1 * SHADOW_ASPECT}cqw`,
             left: `${(-shadowW * 1.1) / 2}cqw`,
             top: `${feetY - (shadowW * 1.1 * SHADOW_ASPECT) / 2}cqw`,
             borderWidth: "0.15cqw",
+            borderColor: UI_ACCENT,
             zIndex: z - 1,
           }}
         />
@@ -144,17 +148,21 @@ export default function PlazaCharacter({ user, seat, isMe }: Props) {
         }}
       >
         {isMe && (
-          <span className="mb-[0.15em] leading-none text-yellow-300 animate-bounce">
+          <span
+            className="mb-[0.15em] leading-none animate-bounce"
+            style={{ color: UI_ACCENT }}
+          >
             ▼
           </span>
         )}
         <div
-          className={`flex flex-col items-center rounded-md px-[0.6em] py-[0.25em] text-white ${
-            isMe ? "bg-yellow-600/85" : "bg-black/55"
-          }`}
+          className="flex flex-col items-center rounded-md px-[0.6em] py-[0.25em] text-white"
+          style={{ background: isMe ? UI_ACCENT_LABEL_BG : UI_LABEL_BG }}
         >
           <span className="flex items-center gap-[0.3em] font-semibold leading-tight">
-            <span aria-label={status.label}>{status.icon}</span>
+            <span aria-label={status.label} style={{ color: status.color }}>
+              {status.icon}
+            </span>
             {user.nickname}
           </span>
           <span className="text-[0.75em] leading-tight opacity-80">

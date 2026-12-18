@@ -3,7 +3,14 @@
 import { useLayoutEffect, useRef } from "react";
 import Image from "next/image";
 import {
+  BACKGROUND_BRIGHTNESS,
+  BACKGROUND_SATURATE,
   PLAZA_BACKGROUND,
+  UI_ACCENT,
+  UI_ACCENT_TEXT,
+  UI_BUTTON_BG,
+  VIGNETTE_CLEAR_PERCENT,
+  VIGNETTE_STRENGTH,
   PLAZA_CAMPFIRE,
   PLAZA_STATUS_OPTIONS,
 } from "@/constants/plaza";
@@ -60,6 +67,9 @@ export default function PlazaScene({ users, myUserId, onStatusChange }: Props) {
             sizes="100vw"
             draggable={false}
             className="select-none object-cover"
+            style={{
+              filter: `saturate(${BACKGROUND_SATURATE}) brightness(${BACKGROUND_BRIGHTNESS})`,
+            }}
           />
           {users.map((user) => {
             const seat = SEAT_BY_ID.get(user.seatId);
@@ -76,6 +86,15 @@ export default function PlazaScene({ users, myUserId, onStatusChange }: Props) {
         </div>
       </div>
 
+      {/* 비네트: 화면 가장자리만 살짝 어둡게 (스크롤과 무관) */}
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-0"
+        style={{
+          background: `radial-gradient(ellipse at center, transparent ${VIGNETTE_CLEAR_PERCENT}%, rgba(0,0,0,${VIGNETTE_STRENGTH}) 100%)`,
+        }}
+      />
+
       {/* 하단 상태 버튼 (스크롤과 무관하게 화면 하단 고정) */}
       <div className="absolute inset-x-0 bottom-0 z-[10000] flex justify-center gap-2 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3">
         {PLAZA_STATUS_OPTIONS.map((opt) => {
@@ -86,13 +105,13 @@ export default function PlazaScene({ users, myUserId, onStatusChange }: Props) {
               type="button"
               aria-pressed={active}
               onClick={() => onStatusChange(opt.value)}
-              className={`flex items-center gap-1.5 rounded-full px-4 py-2 text-sm font-medium backdrop-blur transition ${
-                active
-                  ? "bg-yellow-400 text-black"
-                  : "bg-black/60 text-white hover:bg-black/75"
-              }`}
+              className="flex items-center gap-1.5 rounded-full px-4 py-2 text-sm font-medium text-white backdrop-blur transition hover:brightness-110"
+              style={{
+                background: active ? UI_ACCENT : UI_BUTTON_BG,
+                color: active ? UI_ACCENT_TEXT : undefined,
+              }}
             >
-              <span>{opt.icon}</span>
+              <span style={{ color: opt.color }}>{opt.icon}</span>
               {opt.label}
             </button>
           );

@@ -10,11 +10,14 @@ export const PLAZA_BACKGROUND = {
 export const PLAZA_STATUS_OPTIONS: ReadonlyArray<{
   value: PlazaStatus;
   label: string;
+  /** 상태 점 모양 */
   icon: string;
+  /** 상태 점 색 (채도 낮은 파스텔) */
+  color: string;
 }> = [
-  { value: "status1", label: "상태1", icon: "🟢" },
-  { value: "status2", label: "상태2", icon: "🟡" },
-  { value: "status3", label: "상태3", icon: "🔴" },
+  { value: "status1", label: "상태1", icon: "●", color: "#9cc5a1" },
+  { value: "status2", label: "상태2", icon: "●", color: "#e3cf93" },
+  { value: "status3", label: "상태3", icon: "●", color: "#d99f9a" },
 ];
 
 export const PLAZA_STATUS_MAP = Object.fromEntries(
@@ -57,3 +60,21 @@ export const LIGHT_WARM_SATURATE = 0.6;
 export const LABEL_FONT_CQW = 0.72;
 /** 이름표가 원근 배율을 따라가는 정도 (0 = 항상 같은 크기, 1 = 캐릭터와 동일) */
 export const LABEL_PERSPECTIVE_FACTOR = 0.5;
+
+// ─────────────── 색감 (차분하게) ───────────────
+
+/** 배경 채도 / 밝기 (1 = 원본) */
+export const BACKGROUND_SATURATE = 0.85;
+export const BACKGROUND_BRIGHTNESS = 0.9;
+/** 화면 가장자리 비네트 진하기 (0~1, 0 = 없음) 와 어두워지기 시작하는 반경(%) */
+export const VIGNETTE_STRENGTH = 0.35;
+export const VIGNETTE_CLEAR_PERCENT = 55;
+
+/** UI 강조색: 내 이름표 / 내 표시 / 선택된 상태 버튼 (채도 낮은 따뜻한 베이지·앰버) */
+export const UI_ACCENT = "#d8bc8e";
+export const UI_ACCENT_TEXT = "#3a2c1c";
+/** 내 이름표 배경 */
+export const UI_ACCENT_LABEL_BG = "rgba(160, 125, 80, 0.55)";
+/** 일반 이름표 / 상태 버튼 배경 (더 투명하고 부드럽게) */
+export const UI_LABEL_BG = "rgba(45, 35, 30, 0.35)";
+export const UI_BUTTON_BG = "rgba(45, 35, 30, 0.45)";
