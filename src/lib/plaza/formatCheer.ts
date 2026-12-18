@@ -6,7 +6,7 @@ export function formatCheerMessage(cheer: PlazaCheer): string {
   const who = department
     ? `${department} ${cheer.senderNickname}`
     : cheer.senderNickname;
-  return `${who}님이 군고구마를 건넸어요 🍠`;
+  return `${who}님이 군고구마를 건넸어요\u00A0🍠`;
 }
 
 /** 보낸 사람 화면 문구 */

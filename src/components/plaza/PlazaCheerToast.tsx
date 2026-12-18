@@ -40,7 +40,7 @@ export default function PlazaCheerToast({ cheers, onShown }: Props) {
       {current && (
         <div
           key={current.id}
-          className="max-w-full rounded-full bg-[rgba(35,27,22,0.88)] px-[1.125rem] py-[0.55rem] text-base font-medium text-white shadow-lg backdrop-blur"
+          className="max-w-full rounded-full bg-[rgba(35,27,22,0.88)] px-[1.125rem] py-[0.55rem] text-center text-base break-keep max-[389px]:text-[15px] font-medium text-white shadow-lg backdrop-blur"
         >
           {formatCheerMessage(current)}
         </div>
