@@ -1,8 +1,46 @@
+"use client";
+
+import { useState } from "react";
+import PlazaScene from "@/components/plaza/PlazaScene";
+import type { PlazaStatus, PlazaUser } from "@/types/plaza";
+
+const MY_USER_ID = "mock-me";
+
+// 가짜 시각은 고정값 사용 (Date.now()는 prerender 시 빌드 에러)
+const MOCK_NOW = 1_700_000_000_000;
+
+// TODO: 실시간 담당이 Presence 데이터로 교체 (PlazaScene은 props만 받음)
+function createMockUsers(): PlazaUser[] {
+  const now = MOCK_NOW;
+  const base = { joinedAt: now, seatedAt: now };
+  return [
+    // 모닥불 벤치 그룹
+    { ...base, userId: "mock-1", nickname: "모닥이", department: "컴퓨터공학과", seatId: "bench-1", status: "study", tabId: "tab-1" },
+    { ...base, userId: "mock-2", nickname: "별빛", department: "디자인학과", seatId: "bench-4", status: "assignment", tabId: "tab-2" },
+    { ...base, userId: "mock-3", nickname: "코딩왕", department: null, seatId: "bench-7", status: "rest", tabId: "tab-3" },
+    // 운동장: 농구장 근처
+    { ...base, userId: "mock-4", nickname: "하늘", department: "경영학과", seatId: "spawn-26", status: "study", tabId: "tab-4" },
+    { ...base, userId: "mock-6", nickname: "달빛", department: "음악학과", seatId: "spawn-7", status: null, tabId: "tab-6" },
+    // 운동장: 푸드트럭 근처 (나 포함)
+    { ...base, userId: MY_USER_ID, nickname: "나", department: "정보보호학과", seatId: "spawn-14", status: "assignment", tabId: "tab-me" },
+    { ...base, userId: "mock-5", nickname: "밤톨", department: "건축학과", seatId: "spawn-13", status: "study", tabId: "tab-5" },
+  ];
+}
+
 export default function HomePage() {
+  const [users, setUsers] = useState<PlazaUser[]>(createMockUsers);
+
+  const handleStatusChange = (status: PlazaStatus) => {
+    setUsers((prev) =>
+      prev.map((u) => (u.userId === MY_USER_ID ? { ...u, status } : u)),
+    );
+  };
+
   return (
-    <main className="p-8">
-      <h1 className="text-2xl font-bold">JBU Campfire</h1>
-      <p className="mt-2 text-gray-600">메인 광장 화면 준비 중</p>
-    </main>
+    <PlazaScene
+      users={users}
+      myUserId={MY_USER_ID}
+      onStatusChange={handleStatusChange}
+    />
   );
 }

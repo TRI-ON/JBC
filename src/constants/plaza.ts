@@ -1,0 +1,107 @@
+import type { PlazaStatus } from "@/types/plaza";
+
+export const PLAZA_BACKGROUND = {
+  src: "/sprites/bg/ground.png",
+  width: 1670,
+  height: 942,
+} as const;
+
+/** 상태 버튼 표시 정보. 이름/아이콘은 여기 한 곳만 고치면 전체에 반영됨 */
+export const PLAZA_STATUS_OPTIONS: ReadonlyArray<{
+  value: PlazaStatus;
+  label: string;
+  /** 이모지 아이콘 (이름표와 버튼에 공통 사용) */
+  icon: string;
+}> = [
+  { value: "study", label: "공부 중", icon: "📖" },
+  { value: "assignment", label: "과제 중", icon: "📝" },
+  { value: "rest", label: "쉬는 중", icon: "☕" },
+];
+
+export const PLAZA_STATUS_MAP = Object.fromEntries(
+  PLAZA_STATUS_OPTIONS.map((o) => [o.value, o]),
+) as Record<PlazaStatus, (typeof PLAZA_STATUS_OPTIONS)[number]>;
+
+/** 모닥불 중심 좌표 (배경 이미지 대비 %) — 조명 계산과 모바일 첫 스크롤 위치 기준 */
+export const PLAZA_CAMPFIRE = { x: 50.3, y: 59 } as const;
+
+// ─────────────── 아래 숫자들은 dev 화면 보면서 직접 조정 ───────────────
+
+/**
+ * 캐릭터 키 (배경 높이 대비 %), 원근 배율 1.0일 때 기준.
+ * 배율 중간(약 0.95)에서 키가 약 7.5%가 되도록 잡은 값
+ */
+export const CHARACTER_HEIGHT_PERCENT = 7.9;
+
+/** 원근: 가장 먼 곳(Y_FAR) 배율 / 가장 가까운 곳(Y_NEAR) 배율 */
+export const PERSPECTIVE_SCALE_MIN = 0.5;
+export const PERSPECTIVE_SCALE_MAX = 1.4;
+/** 원근 배율이 MIN / MAX가 되는 y 좌표(%). 좌석 y 범위(약 49~83)에 맞춤 */
+export const PERSPECTIVE_Y_FAR = 49;
+export const PERSPECTIVE_Y_NEAR = 83;
+
+/** 그림자: 진하기(0~1), 가로 크기(캐릭터 가로폭 대비 배수), 세로/가로 비율 */
+/** 배율 1.0 기준 진하기. 실제는 배율을 곱하되 SHADOW_MIN_OPACITY 아래로는 안 내려감 */
+export const SHADOW_OPACITY = 0.45;
+/** 작은(먼) 캐릭터도 그림자가 보이도록 하는 최소 진하기 / 최대 진하기 */
+export const SHADOW_MIN_OPACITY = 0.4;
+export const SHADOW_MAX_OPACITY = 0.7;
+export const SHADOW_WIDTH_RATIO = 0.9;
+export const SHADOW_ASPECT = 0.28;
+
+/** 조명: 모닥불에서 이 거리(배경 가로 대비 %) 이상 멀면 완전 밤 톤 */
+export const LIGHT_RADIUS_PERCENT = 30;
+/** 모닥불 바로 옆 / 멀리 있을 때의 밝기 (1 = 원본) */
+export const LIGHT_BRIGHTNESS_NEAR = 1.05;
+export const LIGHT_BRIGHTNESS_FAR = 0.85;
+/** 모닥불 바로 옆에서의 주황빛 세기 (sepia 0~1, saturate 추가분) */
+export const LIGHT_WARM_SEPIA = 0.45;
+export const LIGHT_WARM_SATURATE = 0.6;
+/** 밤 톤은 어둡게만: 채도·대비는 유지하거나 살짝 올림 (1 = 원본). 투명도는 쓰지 않음 */
+export const LIGHT_SATURATE_FAR = 1.05;
+export const LIGHT_CONTRAST = 1.05;
+
+/** 이름표 글자 크기 (배경 가로 대비 %, 원근 배율 1.0 기준) */
+export const LABEL_FONT_CQW = 0.6;
+/** 이름표가 원근 배율을 따라가는 정도 (0 = 항상 같은 크기, 1 = 캐릭터와 동일) */
+export const LABEL_PERSPECTIVE_FACTOR = 1;
+/** 먼 곳 이름표가 너무 작아지지 않게 하는 최소 비율 (1.0 기준 글자 크기 대비) */
+export const LABEL_MIN_RATIO = 0.6;
+/** 이름표 글자 최소 크기 (화면 px). 먼 캐릭터도 이 아래로는 작아지지 않음 */
+export const LABEL_MIN_FONT_PX = 12;
+/** 머리 꼭대기와 이름표(내 캐릭터는 ▼ 포함) 아래쪽 사이 간격 (배경 가로 대비 %, 모든 캐릭터 동일) */
+export const LABEL_GAP_CQW = 0.4;
+/** 이름표 상태 아이콘 크기 (이름표 글자 크기 대비 em) */
+export const STATUS_ICON_SIZE_EM = 1;
+
+// ─────────────── 색감 (차분하게) ───────────────
+
+/** 배경 채도 / 밝기 (1 = 원본) */
+export const BACKGROUND_SATURATE = 0.85;
+export const BACKGROUND_BRIGHTNESS = 0.9;
+/** 화면 가장자리 비네트 진하기 (0~1, 0 = 없음) 와 어두워지기 시작하는 반경(%) */
+export const VIGNETTE_STRENGTH = 0.25;
+export const VIGNETTE_CLEAR_PERCENT = 55;
+
+/** 내 캐릭터 강조: ▼ 크기(이름표 글자 대비 em), 발밑 링 두께(배경 가로 대비 %), glow 크기(%) */
+export const MY_ARROW_SIZE_EM = 2.5;
+export const MY_RING_WIDTH_CQW = 0.35;
+export const MY_RING_GLOW_CQW = 1;
+
+/**
+ * 모닥불 스포트라이트(배경 전용 어둠): 모닥불 중심 반경 CLEAR 안은 투명,
+ * FADE에서 STRENGTH까지 어두워짐 (단위: 광장 가로 대비 %). 비네트와 겹치면 합쳐지므로
+ * 두 세기를 같이 보고 조절 (가장자리 모서리 합산 어둠 ≈ 1 - (1-스포트)(1-비네트))
+ */
+export const SPOTLIGHT_STRENGTH = 0.28;
+export const SPOTLIGHT_CLEAR_CQW = 12;
+export const SPOTLIGHT_FADE_CQW = 55;
+
+/** UI 강조색: 내 이름표 / 내 표시 / 선택된 상태 버튼 (채도 낮은 따뜻한 베이지·앰버) */
+export const UI_ACCENT = "#d8bc8e";
+export const UI_ACCENT_TEXT = "#3a2c1c";
+/** 내 이름표 배경 */
+export const UI_ACCENT_LABEL_BG = "rgba(160, 125, 80, 0.55)";
+/** 일반 이름표 / 상태 버튼 배경 (더 투명하고 부드럽게) */
+export const UI_LABEL_BG = "rgba(45, 35, 30, 0.35)";
+export const UI_BUTTON_BG = "rgba(45, 35, 30, 0.45)";
