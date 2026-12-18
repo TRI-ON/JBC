@@ -156,12 +156,12 @@ export default function PlazaCharacter({
     Math.max(LABEL_MIN_RATIO, 1 + (scale - 1) * LABEL_PERSPECTIVE_FACTOR);
   const z = Math.round(seat.y * 20); // 20배: 이름표가 z+1이라 다음 캐릭터와 안 겹치게
 
-  // 응원을 받는(보내는 쪽에서 보면 받는) 캐릭터: 🍠 효과 키가 새로 바뀔 때마다 한 번 폴짝
+  // 내 캐릭터가 응원을 받을 때(🍠 효과 키가 새로 바뀔 때)만 한 번 폴짝. 보낼 때 상대 캐릭터는 폴짝 없음
   const [prevFloatKey, setPrevFloatKey] = useState(floatKey);
   const [hopCount, setHopCount] = useState(0);
   if (prevFloatKey !== floatKey) {
     setPrevFloatKey(floatKey);
-    if (floatKey != null) setHopCount((c) => c + 1);
+    if (isMe && floatKey != null) setHopCount((c) => c + 1);
   }
   const hopParity = hopCount === 0 ? "" : hopCount % 2 ? "a" : "b";
 
