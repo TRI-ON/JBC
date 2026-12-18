@@ -1,3 +1,6 @@
+"use client";
+
+import { useState } from "react";
 import Image from "next/image";
 import {
   CHARACTER_REFERENCE_HEIGHT,
@@ -6,6 +9,7 @@ import {
 import {
   CHARACTER_HEIGHT_PERCENT,
   LABEL_FONT_CQW,
+  LABEL_MIN_RATIO,
   LABEL_PERSPECTIVE_FACTOR,
   LIGHT_BRIGHTNESS_FAR,
   LIGHT_BRIGHTNESS_NEAR,
@@ -22,6 +26,7 @@ import {
   SHADOW_ASPECT,
   SHADOW_OPACITY,
   SHADOW_WIDTH_RATIO,
+  STATUS_DOT_SIZE_EM,
   UI_ACCENT,
   UI_ACCENT_LABEL_BG,
   UI_LABEL_BG,
@@ -59,6 +64,19 @@ export default function PlazaCharacter({ user, seat, isMe }: Props) {
   const scale = perspectiveScale(seat.y);
   const light = fireLight(seat.x, seat.y);
   const status = PLAZA_STATUS_MAP[user.status];
+  // 학과 표시: PC는 마우스 올리면, 모바일은 캐릭터를 누르면(다시 누르면 닫힘)
+  const [hovered, setHovered] = useState(false);
+  const [pinned, setPinned] = useState(false);
+  const showDepartment = hovered || pinned;
+  const hoverHandlers = {
+    onPointerEnter: (e: React.PointerEvent) => {
+      if (e.pointerType === "mouse") setHovered(true);
+    },
+    onPointerLeave: (e: React.PointerEvent) => {
+      if (e.pointerType === "mouse") setHovered(false);
+    },
+    onClick: () => setPinned((v) => !v),
+  };
 
   // 단위: cqw (= 광장 래퍼 가로의 1%). 래퍼가 container라서 배경과 함께 커지고 작아짐
   const pxPerSpriteUnit =
@@ -78,8 +96,9 @@ export default function PlazaCharacter({ user, seat, isMe }: Props) {
 
   const shadowW = w * SHADOW_WIDTH_RATIO;
   const labelFont =
-    LABEL_FONT_CQW * (1 + (scale - 1) * LABEL_PERSPECTIVE_FACTOR);
-  const z = Math.round(seat.y * 10);
+    LABEL_FONT_CQW *
+    Math.max(LABEL_MIN_RATIO, 1 + (scale - 1) * LABEL_PERSPECTIVE_FACTOR);
+  const z = Math.round(seat.y * 20); // 20배: 이름표가 z+1이라 다음 캐릭터와 안 겹치게
 
   // 앵커(발밑/엉덩이)가 좌석 좌표에 오는 0×0 기준점. 자체 stacking context 없음 →
   // 자식들이 광장 전체에서 y 순서로 겹침. 이름표는 모든 캐릭터 위 레이어.
@@ -124,7 +143,8 @@ export default function PlazaCharacter({ user, seat, isMe }: Props) {
         height={sprite.height}
         alt={user.nickname}
         draggable={false}
-        className="absolute max-w-none select-none"
+        className="absolute max-w-none cursor-pointer select-none"
+        {...hoverHandlers}
         style={{
           width: `${w}cqw`,
           height: `${h}cqw`,
@@ -137,14 +157,16 @@ export default function PlazaCharacter({ user, seat, isMe }: Props) {
 
       {/* 머리 위: (내 표시) + 닉네임 + 학과 + 상태 */}
       <div
-        className="absolute flex flex-col items-center whitespace-nowrap"
+        className="absolute flex cursor-pointer flex-col items-center whitespace-nowrap"
+        {...hoverHandlers}
         style={{
           left: 0,
           top: `${top}cqw`,
           transform: "translate(-50%, -100%)",
           paddingBottom: "0.2cqw",
           fontSize: `${labelFont}cqw`,
-          zIndex: 10000 + z + (isMe ? 5000 : 0),
+          // 내 이름표만 맨 위, 나머지는 자기 캐릭터와 같은 순서(바로 위)
+          zIndex: isMe ? 100000 : z + 1,
         }}
       >
         {isMe && (
@@ -160,14 +182,23 @@ export default function PlazaCharacter({ user, seat, isMe }: Props) {
           style={{ background: isMe ? UI_ACCENT_LABEL_BG : UI_LABEL_BG }}
         >
           <span className="flex items-center gap-[0.3em] font-semibold leading-tight">
-            <span aria-label={status.label} style={{ color: status.color }}>
-              {status.icon}
-            </span>
+            <span
+              aria-label={status.label}
+              className="inline-block shrink-0 rounded-full"
+              style={{
+                width: `${STATUS_DOT_SIZE_EM}em`,
+                height: `${STATUS_DOT_SIZE_EM}em`,
+                background: status.color,
+                boxShadow: "0 0 0 0.08em rgba(255,255,255,0.7)",
+              }}
+            />
             {user.nickname}
           </span>
-          <span className="text-[0.75em] leading-tight opacity-80">
-            {user.department}
-          </span>
+          {showDepartment && (
+            <span className="text-[0.8em] leading-tight opacity-85">
+              {user.department}
+            </span>
+          )}
         </div>
       </div>
     </div>

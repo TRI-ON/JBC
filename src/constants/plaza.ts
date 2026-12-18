@@ -15,9 +15,9 @@ export const PLAZA_STATUS_OPTIONS: ReadonlyArray<{
   /** 상태 점 색 (채도 낮은 파스텔) */
   color: string;
 }> = [
-  { value: "status1", label: "상태1", icon: "●", color: "#9cc5a1" },
-  { value: "status2", label: "상태2", icon: "●", color: "#e3cf93" },
-  { value: "status3", label: "상태3", icon: "●", color: "#d99f9a" },
+  { value: "status1", label: "상태1", icon: "●", color: "#6fae7b" },
+  { value: "status2", label: "상태2", icon: "●", color: "#e0bb55" },
+  { value: "status3", label: "상태3", icon: "●", color: "#d27770" },
 ];
 
 export const PLAZA_STATUS_MAP = Object.fromEntries(
@@ -57,9 +57,13 @@ export const LIGHT_WARM_SEPIA = 0.45;
 export const LIGHT_WARM_SATURATE = 0.6;
 
 /** 이름표 글자 크기 (배경 가로 대비 %, 원근 배율 1.0 기준) */
-export const LABEL_FONT_CQW = 0.72;
+export const LABEL_FONT_CQW = 0.6;
 /** 이름표가 원근 배율을 따라가는 정도 (0 = 항상 같은 크기, 1 = 캐릭터와 동일) */
-export const LABEL_PERSPECTIVE_FACTOR = 0.5;
+export const LABEL_PERSPECTIVE_FACTOR = 1;
+/** 먼 곳 이름표가 너무 작아지지 않게 하는 최소 비율 (1.0 기준 글자 크기 대비) */
+export const LABEL_MIN_RATIO = 0.6;
+/** 이름표 상태 점 지름 (이름표 글자 크기 대비 em) */
+export const STATUS_DOT_SIZE_EM = 0.95;
 
 // ─────────────── 색감 (차분하게) ───────────────
 
