@@ -6,7 +6,7 @@ import {
   ANIM_TOAST_OUT_MS,
   CHEER_TOAST_DURATION_MS,
 } from "@/constants/plaza";
-import { formatCheerMessage } from "@/lib/plaza/formatCheer";
+import { formatCheerParts } from "@/lib/plaza/formatCheer";
 import type { PlazaCheer } from "@/types/plaza";
 
 interface Props {
@@ -54,7 +54,13 @@ export default function PlazaCheerToast({ cheers, onShown }: Props) {
           }
           className="plaza-toast max-w-full rounded-full bg-[rgba(35,27,22,0.88)] px-[1.125rem] py-[0.55rem] text-center text-base break-keep max-[389px]:text-[15px] font-medium text-white shadow-lg backdrop-blur"
         >
-          {formatCheerMessage(current)}
+          {/* 덩어리 사이에서만 줄바꿈 (inline-block). 덩어리가 너무 길면 안에서는 단어 단위(break-keep) */}
+          {formatCheerParts(current).map((part, i) => (
+            <span key={i}>
+              {i > 0 && " "}
+              <span className="inline-block">{part}</span>
+            </span>
+          ))}
         </div>
       )}
     </div>
