@@ -145,6 +145,22 @@ export const ANIM_STATUS_BOUNCE_MS = 350;
 export const ANIM_HOP_MS = 400;
 export const ANIM_HOP_HEIGHT_RATIO = 0.1;
 /**
+ * 🍠 받을 때(내 머리 위): 위에서 내려와 착지 → 살짝 통 튀며 멈춤 → 김 → 함께 흐려지며 사라짐.
+ * 폴짝(ANIM_HOP_MS)은 착지 시점(ANIM_DROP_LAND_MS)에 맞춰 시작
+ */
+/** 전체 시간 */
+export const ANIM_DROP_MS = 1500;
+/** 내려와서 착지하기까지 시간 / 내려오기 시작하는 높이 (🍠 글자 크기 대비 em) */
+export const ANIM_DROP_LAND_MS = 450;
+export const ANIM_DROP_HEIGHT_EM = 2.6;
+/** 착지 후 통 튀는 시간 / 튀어오르는 높이 (em) */
+export const ANIM_DROP_BOUNCE_MS = 250;
+export const ANIM_DROP_BOUNCE_HEIGHT_EM = 0.25;
+/** 나타날 때 / 사라질 때 흐려지는 시간 (사라짐은 전체 시간 끝에 맞춰 끝남) */
+export const ANIM_DROP_FADE_IN_MS = 150;
+export const ANIM_DROP_FADE_OUT_MS = 300;
+
+/**
  * 🍠 위로 피어오르는 김. 보낼 때(상대 머리 위)는 은은하게, 받을 때(내 머리 위)는 풍성하게.
  * count: 줄 수 / durationMs: 한 줄 재생 시간 / startDelayMs·staggerMs: 첫 줄 시작 지연·줄 사이 간격
  * leftMinPercent~leftMaxPercent: 🍠 폭 안에서 줄이 놓이는 범위 / widthEm·heightEm: 한 줄 크기(🍠 글자 대비)

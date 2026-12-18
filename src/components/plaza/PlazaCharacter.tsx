@@ -8,6 +8,13 @@ import {
 } from "@/constants/characters";
 import {
   ANIM_CHEER_FLOAT_MS,
+  ANIM_DROP_BOUNCE_HEIGHT_EM,
+  ANIM_DROP_BOUNCE_MS,
+  ANIM_DROP_FADE_IN_MS,
+  ANIM_DROP_FADE_OUT_MS,
+  ANIM_DROP_HEIGHT_EM,
+  ANIM_DROP_LAND_MS,
+  ANIM_DROP_MS,
   ANIM_HOP_HEIGHT_RATIO,
   ANIM_HOP_MS,
   ANIM_STATUS_BOUNCE_MS,
@@ -238,6 +245,7 @@ export default function PlazaCharacter({
         className={`absolute rounded-[50%] ${hopParity ? `plaza-shadow-${hopParity}` : ""}`}
         style={{
           "--plaza-hop-dur": `${ANIM_HOP_MS}ms`,
+          "--plaza-hop-delay": `${ANIM_DROP_LAND_MS}ms`,
           width: `${shadowW}cqw`,
           height: `${shadowW * SHADOW_ASPECT}cqw`,
           left: `${-shadowW / 2}cqw`,
@@ -286,6 +294,7 @@ export default function PlazaCharacter({
           className={`absolute max-w-none select-none ${hopParity ? `plaza-hop-${hopParity}` : ""}`}
           style={{
             "--plaza-hop-dur": `${ANIM_HOP_MS}ms`,
+          "--plaza-hop-delay": `${ANIM_DROP_LAND_MS}ms`,
             "--plaza-hop-height": `${h * ANIM_HOP_HEIGHT_RATIO}cqw`,
             width: `${w}cqw`,
             height: `${h}cqw`,
@@ -321,7 +330,7 @@ export default function PlazaCharacter({
         <span
           key={floatKey}
           aria-hidden
-          className="plaza-float pointer-events-none absolute leading-none"
+          className={`${isMe ? "plaza-drop" : "plaza-float"} pointer-events-none absolute leading-none`}
           style={
             {
               left: 0,
@@ -330,9 +339,25 @@ export default function PlazaCharacter({
               fontSize: `calc(max(${LABEL_MIN_FONT_PX}px, ${labelFont}cqw) * 1.6)`,
               zIndex: PROFILE_CARD_Z_INDEX,
               "--plaza-dur": `${ANIM_CHEER_FLOAT_MS}ms`,
+              "--drop-height": `${ANIM_DROP_HEIGHT_EM}em`,
+              "--drop-land": `${ANIM_DROP_LAND_MS}ms`,
+              "--drop-fade-in": `${ANIM_DROP_FADE_IN_MS}ms`,
+              "--drop-fade-out": `${ANIM_DROP_FADE_OUT_MS}ms`,
+              "--drop-fade-out-delay": `${ANIM_DROP_MS - ANIM_DROP_FADE_OUT_MS}ms`,
             } as CSSProperties
           }
         >
+          {/* 안쪽: 착지 후 통 튀는 효과(내 캐릭터만). 김은 이 안에서 🍠 위에 붙음 */}
+          <span
+            className={`relative inline-block leading-none ${isMe ? "plaza-drop-land" : ""}`}
+            style={
+              {
+                "--drop-land": `${ANIM_DROP_LAND_MS}ms`,
+                "--drop-bounce": `${ANIM_DROP_BOUNCE_HEIGHT_EM}em`,
+                "--drop-bounce-dur": `${ANIM_DROP_BOUNCE_MS}ms`,
+              } as CSSProperties
+            }
+          >
           {Array.from({ length: steam.count }, (_, i) => (
             <span
               key={i}
@@ -348,12 +373,13 @@ export default function PlazaCharacter({
                   "--steam-peak": steam.peakOpacity,
                   "--steam-alpha": steam.alpha,
                   "--steam-bottom": `${steam.bottomPercent}%`,
-                  animationDelay: `${steam.startDelayMs + steam.staggerMs * i}ms`,
+                  animationDelay: `${(isMe ? ANIM_DROP_LAND_MS : 0) + steam.startDelayMs + steam.staggerMs * i}ms`,
                 } as CSSProperties
               }
             />
           ))}
           🍠
+          </span>
         </span>
       )}
 
