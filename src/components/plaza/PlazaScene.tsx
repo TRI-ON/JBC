@@ -234,7 +234,7 @@ export default function PlazaScene({
       <PlazaCheerToast cheers={cheers} onShown={onCheerShown} />
 
       {/* 하단 상태 버튼 (스크롤과 무관하게 화면 하단 고정) */}
-      <div className="absolute inset-x-0 bottom-0 z-[10000] flex justify-center gap-2 px-3 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3">
+      <div className="absolute inset-x-0 bottom-0 z-[10000] flex justify-center gap-2 max-[389px]:gap-1.5 max-[339px]:gap-1 px-3 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3">
         {PLAZA_STATUS_OPTIONS.map((opt) => {
           const active = me?.status === opt.value;
           return (
@@ -243,7 +243,7 @@ export default function PlazaScene({
               type="button"
               aria-pressed={active}
               onClick={() => onStatusChange(opt.value)}
-              className="flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-full px-4 py-2.5 text-base font-medium text-white backdrop-blur transition hover:brightness-110"
+              className="flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-full px-4 py-2.5 text-base max-[389px]:px-3 max-[389px]:text-[15px] max-[339px]:gap-1 max-[339px]:px-2 max-[339px]:text-[clamp(11px,4.2vw,15px)] font-medium text-white backdrop-blur transition hover:brightness-110"
               style={{
                 background: active ? UI_ACCENT : UI_BUTTON_BG,
                 color: active ? UI_ACCENT_TEXT : undefined,
