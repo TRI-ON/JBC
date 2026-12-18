@@ -69,6 +69,8 @@ export const LABEL_FONT_CQW = 0.6;
 export const LABEL_PERSPECTIVE_FACTOR = 1;
 /** 먼 곳 이름표가 너무 작아지지 않게 하는 최소 비율 (1.0 기준 글자 크기 대비) */
 export const LABEL_MIN_RATIO = 0.6;
+/** 머리 꼭대기와 이름표(내 캐릭터는 ▼ 포함) 아래쪽 사이 간격 (배경 가로 대비 %, 모든 캐릭터 동일) */
+export const LABEL_GAP_CQW = 0.4;
 /** 이름표 상태 점 지름 (이름표 글자 크기 대비 em) */
 export const STATUS_DOT_SIZE_EM = 0.95;
 

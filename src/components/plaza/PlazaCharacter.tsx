@@ -9,6 +9,7 @@ import {
 import {
   CHARACTER_HEIGHT_PERCENT,
   LABEL_FONT_CQW,
+  LABEL_GAP_CQW,
   LABEL_MIN_RATIO,
   LABEL_PERSPECTIVE_FACTOR,
   LIGHT_BRIGHTNESS_FAR,
@@ -171,9 +172,9 @@ export default function PlazaCharacter({ user, seat, isMe }: Props) {
         {...hoverHandlers}
         style={{
           left: 0,
-          top: `${top}cqw`,
-          transform: "translate(-50%, -100%)",
-          paddingBottom: "0.2cqw",
+          // 이름표 아래변 = 원근 배율이 적용된 머리 꼭대기(앵커 위 -top) + 고정 간격
+          bottom: `${-top + LABEL_GAP_CQW}cqw`,
+          transform: "translateX(-50%)",
           fontSize: `${labelFont}cqw`,
           // 내 이름표만 맨 위, 나머지는 자기 캐릭터와 같은 순서(바로 위)
           zIndex: isMe ? 100000 : z + 1,
