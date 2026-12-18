@@ -6,10 +6,10 @@ import type { PlazaStatus, PlazaUser } from "@/types/plaza";
 
 const MY_USER_ID = "mock-me";
 
-// TODO: 실시간 담당이 Presence 데이터로 교체 (PlazaScene은 props만 받음)
 // 가짜 시각은 고정값 사용 (Date.now()는 prerender 시 빌드 에러)
 const MOCK_NOW = 1_700_000_000_000;
 
+// TODO: 실시간 담당이 Presence 데이터로 교체 (PlazaScene은 props만 받음)
 function createMockUsers(): PlazaUser[] {
   const now = MOCK_NOW;
   const base = { joinedAt: now, seatedAt: now };

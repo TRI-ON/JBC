@@ -89,7 +89,8 @@ export default function PlazaScene({ users, myUserId, onStatusChange }: Props) {
             alt="모닥불 광장"
             fill
             priority
-            sizes="100vw"
+            // 모바일에서는 화면보다 넓게(높이 기준 비율로) 그려지므로 렌더 폭에 맞춤
+            sizes="(min-aspect-ratio: 1670/942) 100vw, 178vh"
             draggable={false}
             className="select-none object-cover"
             style={{
@@ -150,7 +151,7 @@ export default function PlazaScene({ users, myUserId, onStatusChange }: Props) {
                 color: active ? UI_ACCENT_TEXT : undefined,
               }}
             >
-              <span>{opt.icon}</span>
+              <span aria-hidden>{opt.icon}</span>
               {opt.label}
             </button>
           );
