@@ -1,11 +1,6 @@
 "use client";
 
-import {
-  PLAZA_STATUS_MAP,
-  UI_ACCENT,
-  UI_ACCENT_TEXT,
-  UI_CARD_BG,
-} from "@/constants/plaza";
+import { UI_ACCENT, UI_ACCENT_TEXT, UI_CARD_BG } from "@/constants/plaza";
 import { CHEER_SENT_MESSAGE } from "@/lib/plaza/formatCheer";
 import type { PlazaUser } from "@/types/plaza";
 
@@ -19,7 +14,15 @@ interface Props {
   onCheer: () => void;
 }
 
-/** 캐릭터를 눌렀을 때 머리 위에 뜨는 프로필 카드 (위치/크기는 부모가 정함) */
+/** 카드에 보여줄 내용이 있는지: 학과가 있거나, 응원 버튼을 보여줄 수 있는(남의) 캐릭터 */
+export function hasProfileCardContent(user: PlazaUser, isMe: boolean) {
+  return !isMe || Boolean(user.department?.trim());
+}
+
+/**
+ * 캐릭터를 눌렀을 때 머리 위에 뜨는 프로필 카드 (위치/크기는 부모가 정함).
+ * 닉네임·상태 아이콘은 아래 이름표에 이미 있어서 카드에는 넣지 않음
+ */
 export default function PlazaProfileCard({
   user,
   isMe,
@@ -27,7 +30,6 @@ export default function PlazaProfileCard({
   justSent,
   onCheer,
 }: Props) {
-  const status = user.status ? PLAZA_STATUS_MAP[user.status] : null;
   const department = user.department?.trim() || null;
   const cooling = cooldownSec > 0;
 
@@ -35,25 +37,14 @@ export default function PlazaProfileCard({
     <div
       role="group"
       aria-label={`${user.nickname} 프로필`}
-      className="flex min-w-[9em] flex-col items-center gap-[0.4em] rounded-lg px-[0.9em] py-[0.7em] text-white shadow-lg backdrop-blur"
+      className="flex min-w-[9em] flex-col items-center gap-[0.4em] rounded-lg px-[0.9em] py-[0.6em] text-white shadow-lg backdrop-blur"
       style={{ background: UI_CARD_BG }}
     >
-      <div className="flex flex-col items-center leading-tight">
-        <span className="flex items-center gap-[0.3em] font-semibold">
-          {status && (
-            <>
-              <span aria-hidden className="leading-none">
-                {status.icon}
-              </span>
-              <span className="sr-only">{status.label}</span>
-            </>
-          )}
-          {user.nickname}
+      {department && (
+        <span className="text-[0.9em] font-medium leading-tight">
+          {department}
         </span>
-        {department && (
-          <span className="text-[0.85em] opacity-85">{department}</span>
-        )}
-      </div>
+      )}
       {!isMe && (
         <>
           <button

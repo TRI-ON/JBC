@@ -57,8 +57,7 @@ export default function HomePage() {
   };
 
   // TODO: 실시간 담당이 Broadcast cheer 전송으로 교체
-  const handleCheer = (targetUserId: string) => {
-    console.log("cheer →", targetUserId);
+  const handleCheer = () => {
   };
 
   const handleStatusChange = (status: PlazaStatus) => {

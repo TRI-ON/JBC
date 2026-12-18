@@ -29,6 +29,7 @@ import { SEATS, type Seat } from "@/constants/seats";
 import type { PlazaCheer, PlazaStatus, PlazaUser } from "@/types/plaza";
 import PlazaCharacter from "./PlazaCharacter";
 import PlazaCheerToast from "./PlazaCheerToast";
+import { hasProfileCardContent } from "./PlazaProfileCard";
 
 interface Props {
   users: PlazaUser[];
@@ -207,9 +208,13 @@ export default function PlazaScene({
                 seat={seat}
                 isMe={user.userId === myUserId}
                 cardOpen={openUserId === user.userId}
+                // 카드에 보여줄 게 없으면(학과 없는 내 캐릭터) 열지 않고 열린 카드만 닫음
                 onToggleCard={() =>
                   setOpenUserId((cur) =>
-                    cur === user.userId ? null : user.userId,
+                    cur === user.userId ||
+                    !hasProfileCardContent(user, user.userId === myUserId)
+                      ? null
+                      : user.userId,
                   )
                 }
                 cooldownSec={

@@ -145,6 +145,49 @@ export default function PlazaCharacter({
     Math.max(LABEL_MIN_RATIO, 1 + (scale - 1) * LABEL_PERSPECTIVE_FACTOR);
   const z = Math.round(seat.y * 20); // 20배: 이름표가 z+1이라 다음 캐릭터와 안 겹치게
 
+  // 이름표 본체(내 표시 ▼ + 이름표 상자). 프로필 카드 위치를 잡는 보이지 않는 복제에도 같이 씀
+  const labelBody = (
+    <>
+      {isMe && (
+        <span
+          className="mb-[0.1em] leading-none animate-bounce"
+          style={{
+            color: UI_ACCENT,
+            fontSize: `${MY_ARROW_SIZE_EM}em`,
+            textShadow: `0 0 0.35em ${UI_ACCENT}, 0 0.05em 0.1em rgba(0,0,0,0.5)`,
+          }}
+        >
+          ▼
+        </span>
+      )}
+      <span
+        className="flex flex-col items-center rounded-md px-[0.6em] py-[0.25em] text-white group-focus-visible:ring-1 group-focus-visible:ring-white/60"
+        style={{ background: isMe ? UI_ACCENT_LABEL_BG : UI_LABEL_BG }}
+      >
+        <span className="flex items-center gap-[0.3em] font-semibold leading-tight">
+          {status && (
+            <>
+              <span
+                aria-hidden
+                className="shrink-0 leading-none"
+                style={{ fontSize: `${STATUS_ICON_SIZE_EM}em` }}
+              >
+                {status.icon}
+              </span>
+              <span className="sr-only">{status.label}</span>
+            </>
+          )}
+          {user.nickname}
+        </span>
+        {showDepartment && (
+          <span className="text-[0.8em] leading-tight opacity-85">
+            {department}
+          </span>
+        )}
+      </span>
+    </>
+  );
+
   // 앵커(발밑/엉덩이)가 좌석 좌표에 오는 0×0 기준점. 자체 stacking context 없음 →
   // 자식들이 광장 전체에서 y 순서로 겹침(스프라이트 z, 이름표 z+1). 내 이름표만 맨 위.
   return (
@@ -229,72 +272,44 @@ export default function PlazaCharacter({
             zIndex: isMe ? 100000 : z + 1,
           }}
         >
-          {isMe && (
-            <span
-              className="mb-[0.1em] leading-none animate-bounce"
-              style={{
-                color: UI_ACCENT,
-                fontSize: `${MY_ARROW_SIZE_EM}em`,
-                textShadow: `0 0 0.35em ${UI_ACCENT}, 0 0.05em 0.1em rgba(0,0,0,0.5)`,
-              }}
-            >
-              ▼
-            </span>
-          )}
-          <span
-            className="flex flex-col items-center rounded-md px-[0.6em] py-[0.25em] text-white group-focus-visible:ring-1 group-focus-visible:ring-white/60"
-            style={{ background: isMe ? UI_ACCENT_LABEL_BG : UI_LABEL_BG }}
-          >
-            <span className="flex items-center gap-[0.3em] font-semibold leading-tight">
-              {status && (
-                <>
-                  <span
-                    aria-hidden
-
-                    className="shrink-0 leading-none"
-
-                    style={{ fontSize: `${STATUS_ICON_SIZE_EM}em` }}
-                  >
-                    {status.icon}
-                  </span>
-
-                  <span className="sr-only">{status.label}</span>
-                </>
-              )}
-              {user.nickname}
-            </span>
-            {showDepartment && (
-              <span className="text-[0.8em] leading-tight opacity-85">
-                {department}
-              </span>
-            )}
-          </span>
+          {labelBody}
         </span>
       </button>
 
-      {/* 프로필 카드: 버튼 안에 버튼을 넣을 수 없어서 형제로 둠. 이름표(내 캐릭터는 ▼ 포함) 바로 위.
-          이름표 높이는 어림값(한 줄 약 2em, ▼ 추가 약 2.8em)이고 위쪽 고정 */}
+      {/* 프로필 카드: 버튼 안에 버튼을 넣을 수 없어서 형제로 둠.
+          이름표와 같은 위치·글자 크기의 상자 안에서 [카드 → 보이지 않는 이름표 복제] 순으로 쌓아서,
+          이름표 크기가 달라도 카드가 이름표 바로 위에 일정한 간격으로 붙음 */}
       {cardOpen && (
         <div
           onClick={(e) => e.stopPropagation()}
-          className="absolute whitespace-nowrap"
+          className="absolute flex flex-col items-center whitespace-nowrap"
           style={{
             left: 0,
-            bottom: `calc(${-top + LABEL_GAP_CQW}cqw + ${isMe ? 5.2 : 2.4}em)`,
+            bottom: `${-top}cqw`,
+            paddingBottom: `${LABEL_GAP_CQW}cqw`,
             transform: "translateX(-50%)",
             fontSize: `max(${LABEL_MIN_FONT_PX}px, ${labelFont}cqw)`,
             zIndex: PROFILE_CARD_Z_INDEX,
           }}
         >
-          <PlazaProfileCard
-            user={user}
-            isMe={isMe}
-            cooldownSec={cooldownSec}
-            justSent={justSent}
-            onCheer={onCheer}
-          />
+          <div className="mb-[0.25em]">
+            <PlazaProfileCard
+              user={user}
+              isMe={isMe}
+              cooldownSec={cooldownSec}
+              justSent={justSent}
+              onCheer={onCheer}
+            />
+          </div>
+          <div
+            aria-hidden
+            className="invisible flex flex-col items-center"
+          >
+            {labelBody}
+          </div>
         </div>
       )}
+
     </div>
   );
 }
