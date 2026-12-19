@@ -133,7 +133,7 @@ export default function RecruitBoard({ currentUserId }: RecruitBoardProps) {
       <div className="flex flex-wrap items-end justify-between gap-3 border-b border-dashed border-[#f4f1e6]/30 pb-3">
         <div>
           <div className="flex items-center gap-2.5">
-            <ChalkPersonIcon className="h-8 w-8 shrink-0 text-[#f4f1e6] lg:h-10 lg:w-10" />
+            <ChalkPersonIcon className="chalk-texture h-9 w-auto shrink-0 text-[#f4f1e6] lg:h-11 2xl:h-14" />
             <div>
               <h2 className="chalk-title chalk-texture text-2xl font-bold lg:text-3xl 2xl:text-4xl">
                 팀플 모집
