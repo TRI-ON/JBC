@@ -153,34 +153,39 @@ export default function RecruitModal({
             <label className="block text-sm font-medium lg:text-base">
               모집 인원 (작성자 포함)
             </label>
-            <div className="mt-1 flex items-stretch gap-2">
+            <div
+              className={`mt-1 flex items-center gap-1 !px-1.5 focus-within:border-(--login-gold)/70 focus-within:bg-[#f4f1e6]/10 ${CHALK_INPUT}`}
+            >
               <button
                 type="button"
                 aria-label="모집 인원 줄이기"
                 disabled={capacity <= 2}
                 onClick={() => setCapacity((c) => Math.max(2, c - 1))}
-                className={`${CHALK_BUTTON_SECONDARY} w-11 text-lg leading-none`}
+                className="flex h-7 w-8 items-center justify-center rounded-md text-lg leading-none text-[#f4f1e6]/80 transition hover:text-white disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:text-[#f4f1e6]/80"
               >
                 −
               </button>
-              <input
-                type="number"
-                min={2}
-                max={12}
-                value={capacity}
-                onChange={(e) => setCapacity(Number(e.target.value) || 2)}
-                className={`${CHALK_INPUT} !w-16 !px-1 text-center [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none`}
-              />
+              <div className="flex flex-1 items-center justify-center gap-0.5">
+                <input
+                  type="number"
+                  min={2}
+                  max={12}
+                  value={capacity}
+                  onChange={(e) => setCapacity(Number(e.target.value) || 2)}
+                  aria-label="모집 인원"
+                  className="w-[2.5ch] bg-transparent text-right text-[#f4f1e6] outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+                />
+                <span>명</span>
+              </div>
               <button
                 type="button"
                 aria-label="모집 인원 늘리기"
                 disabled={capacity >= 12}
                 onClick={() => setCapacity((c) => Math.min(12, c + 1))}
-                className={`${CHALK_BUTTON_SECONDARY} w-11 text-lg leading-none`}
+                className="flex h-7 w-8 items-center justify-center rounded-md text-lg leading-none text-[#f4f1e6]/80 transition hover:text-white disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:text-[#f4f1e6]/80"
               >
                 +
               </button>
-              <span className="flex items-center pl-1 text-sm lg:text-base">명</span>
             </div>
           </div>
 
