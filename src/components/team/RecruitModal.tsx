@@ -1,9 +1,18 @@
 "use client";
 
 import { useState } from "react";
+import { createPortal } from "react-dom";
 import { createClient } from "@/lib/supabase/client";
 import { createRecruitPost } from "@/lib/team-room";
 import type { RecruitPost } from "@/types/team";
+import {
+  CHALK_BUTTON_PRIMARY,
+  CHALK_BUTTON_SECONDARY,
+  CHALK_ERROR,
+  CHALK_INPUT,
+  CHALK_TEXT,
+  CHALK_TEXT_DIM,
+} from "@/constants/classroom";
 
 interface RecruitModalProps {
   open: boolean;
@@ -59,29 +68,30 @@ export default function RecruitModal({
     }
   }
 
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-      <div className="w-full max-w-md rounded-2xl border border-neutral-200 bg-white p-6 shadow-lg">
+  // 칠판(transform 걸린 영역) 밖, body에 띄워서 화면 전체를 덮게
+  return createPortal(
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 backdrop-blur-[2px]">
+      <div
+        className={`w-full max-w-md rounded-xl border-2 border-dashed border-[#f4f1e6]/45 bg-[#1f3b2f] p-6 shadow-2xl shadow-black/60 lg:max-w-lg lg:p-8 ${CHALK_TEXT}`}
+      >
         <div className="flex items-center justify-between">
-          <h2 className="text-lg font-bold text-neutral-900">팀원 모집합니다</h2>
+          <h2 className="text-xl font-bold tracking-wide lg:text-2xl">
+            팀원 모집합니다
+          </h2>
           <button
             type="button"
             onClick={onClose}
-            className="text-sm text-neutral-500 hover:text-neutral-800"
+            className={`text-sm transition hover:text-[#f4f1e6] lg:text-base ${CHALK_TEXT_DIM}`}
           >
             닫기
           </button>
         </div>
 
-        {error && (
-          <div className="mt-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
-            {error}
-          </div>
-        )}
+        {error && <div className={`mt-3 ${CHALK_ERROR}`}>{error}</div>}
 
         <form onSubmit={handleSubmit} className="mt-4 space-y-4">
           <div>
-            <label className="block text-sm font-medium text-neutral-700">
+            <label className="block text-sm font-medium lg:text-base">
               팀 이름 *
             </label>
             <input
@@ -91,12 +101,12 @@ export default function RecruitModal({
               value={teamName}
               onChange={(e) => setTeamName(e.target.value)}
               placeholder="예: 모닥불 해커톤팀"
-              className="mt-1 w-full rounded-lg border border-neutral-300 px-3 py-2 text-sm outline-none focus:border-amber-500"
+              className={`mt-1 ${CHALK_INPUT}`}
             />
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-neutral-700">
+            <label className="block text-sm font-medium lg:text-base">
               프로젝트 주제 *
             </label>
             <input
@@ -106,12 +116,12 @@ export default function RecruitModal({
               value={projectTitle}
               onChange={(e) => setProjectTitle(e.target.value)}
               placeholder="예: 캠퍼스 광장 실시간 스터디 앱"
-              className="mt-1 w-full rounded-lg border border-neutral-300 px-3 py-2 text-sm outline-none focus:border-amber-500"
+              className={`mt-1 ${CHALK_INPUT}`}
             />
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-neutral-700">
+            <label className="block text-sm font-medium lg:text-base">
               모집 인원 (작성자 포함)
             </label>
             <input
@@ -120,7 +130,7 @@ export default function RecruitModal({
               max={12}
               value={capacity}
               onChange={(e) => setCapacity(Number(e.target.value) || 2)}
-              className="mt-1 w-full rounded-lg border border-neutral-300 px-3 py-2 text-sm outline-none focus:border-amber-500"
+              className={`mt-1 ${CHALK_INPUT}`}
             />
           </div>
 
@@ -128,20 +138,21 @@ export default function RecruitModal({
             <button
               type="button"
               onClick={onClose}
-              className="rounded-lg border border-neutral-200 px-4 py-2 text-sm text-neutral-600 hover:bg-neutral-50"
+              className={`${CHALK_BUTTON_SECONDARY} px-4 py-2 text-sm lg:text-base`}
             >
               취소
             </button>
             <button
               type="submit"
               disabled={submitting}
-              className="rounded-lg bg-amber-600 px-4 py-2 text-sm font-semibold text-white hover:bg-amber-700 disabled:opacity-50"
+              className={`${CHALK_BUTTON_PRIMARY} px-4 py-2 text-sm lg:text-base`}
             >
               {submitting ? "등록 중..." : "모집 등록"}
             </button>
           </div>
         </form>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }
