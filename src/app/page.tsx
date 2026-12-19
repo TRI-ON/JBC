@@ -11,7 +11,7 @@ import {
   type PlazaSelf,
 } from "@/hooks/usePlazaPresence";
 import { createClient } from "@/lib/supabase/client";
-import type { PlazaCheer, PlazaStatus } from "@/types/plaza";
+import type { PlazaStatus } from "@/types/plaza";
 
 /** 광장 서버 ID (채널 server:main) */
 const SERVER_ID = "main";
@@ -22,6 +22,7 @@ const ACTION_ERROR_TEXT: Record<PlazaActionErrorCode, string> = {
   SEAT_TAKEN: "이미 다른 분이 앉아 있어요",
   NO_BENCH: "앉을 수 있는 벤치가 아니에요",
   TOO_FAST: "조금만 천천히 눌러 주세요",
+  NO_TARGET: "지금 광장에 없는 분이에요",
 };
 
 export default function HomePage() {
@@ -94,13 +95,14 @@ export default function HomePage() {
     }
   };
 
-  // TODO: 응원 PR에서 Broadcast cheer 수신(targetUserId === 내 id만)으로 교체
-  const [cheers, setCheers] = useState<PlazaCheer[]>([]);
-  const handleCheerShown = (cheerId: string) => {
-    setCheers((prev) => prev.filter((c) => c.id !== cheerId));
+  const handleCheer = (targetUserId: string) => {
+    try {
+      plaza.sendCheer(targetUserId);
+    } catch (e) {
+      if (e instanceof PlazaActionError) showToast(ACTION_ERROR_TEXT[e.code]);
+      else throw e;
+    }
   };
-  // TODO: 응원 PR에서 Broadcast cheer 전송으로 교체
-  const handleCheer = () => {};
 
   const overlay = loadError
     ? { title: "광장 정보를 불러오지 못했어요", body: "잠시 뒤 새로고침해 주세요." }
@@ -130,8 +132,8 @@ export default function HomePage() {
         myUserId={self?.userId ?? ""}
         onStatusChange={handleStatusChange}
         onCheer={handleCheer}
-        cheers={cheers}
-        onCheerShown={handleCheerShown}
+        cheers={plaza.cheers}
+        onCheerShown={plaza.cheerShown}
       />
 
       {/* 인원 (좌상단). 위쪽 가운데는 응원 토스트 자리 */}

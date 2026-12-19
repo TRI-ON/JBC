@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "tsx --test src/lib/plaza/presence.test.ts src/lib/plaza/presenceController.test.ts"
+    "test": "tsx --test src/lib/plaza/presence.test.ts src/lib/plaza/presenceController.test.ts src/lib/plaza/cheer.test.ts"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",
