@@ -7,6 +7,7 @@
  * - 내가 보낸 채팅은 Broadcast가 나에게 돌아오지 않으므로(self: false) 보내는 순간 바로 목록에 넣는다.
  * 화면(입력창·말풍선)은 PlazaScene 쪽에서 chats / sendChat / chatShown으로 연결한다.
  */
+import { CHAT_MAX_LENGTH, CHAT_SEND_INTERVAL_MS } from "@/constants/plaza";
 import type { PlazaUser } from "@/types/plaza";
 import { isBenchSeat } from "./presence";
 import {
@@ -15,10 +16,8 @@ import {
   type PlazaPresenceSnapshot,
 } from "./presenceController";
 
-/** 채팅 한 줄 최대 길이 (입력창도 같은 값으로 막음, 받을 때 넘으면 자름) */
-export const CHAT_MAX_LENGTH = 50;
-/** 보내는 쪽 간격 (입력창과 같은 값) */
-export const CHAT_SEND_INTERVAL_MS = 2_000;
+// 50자·2초는 화면(입력창)과 같이 쓰므로 constants/plaza.ts에 둠
+export { CHAT_MAX_LENGTH, CHAT_SEND_INTERVAL_MS };
 /** 받는 쪽: 같은 사람의 채팅은 이 간격보다 촘촘하면 버림 (전송 지연 여유를 두고 보내는 쪽보다 짧게) */
 export const CHAT_RECEIVE_INTERVAL_MS = 1_500;
 /** 아직 화면에 표시되지 않은 채팅을 최대 몇 개까지 쌓을지 (넘치면 새로 온 것은 버림) */
