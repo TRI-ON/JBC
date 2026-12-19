@@ -64,10 +64,11 @@ export default function RecruitDeleteDialog({
         </h2>
         <p
           id="recruit-delete-desc"
-          className={`mt-2 text-sm leading-relaxed lg:text-base ${CHALK_TEXT_DIM}`}
+          className={`mt-2 text-sm leading-relaxed break-keep lg:text-base ${CHALK_TEXT_DIM}`}
         >
-          「{label}」 모집글과 참가 신청이 함께 지워져요. 지운 글은 되돌릴 수
-          없어요.
+          '{label}' 모집글과 참가 신청이 함께 지워져요.
+          <br />
+          지운 글은 되돌릴 수 없어요.
         </p>
 
         {error && <div className={`mt-3 ${CHALK_ERROR}`}>{error}</div>}
