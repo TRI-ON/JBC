@@ -233,3 +233,12 @@ html:has(.classroom-cursor)::-webkit-scrollbar-button { display: none; width: 0;
 .classroom-cursor :is(input:not([type="button"], [type="submit"], [type="checkbox"], [type="radio"]), textarea, [contenteditable="true"]) {
   cursor: text;
 }
+
+/* ───────── 칠판 글꼴: Gaegu (한글 포함, @fontsource). 입력칸 안 글씨는 기존 글꼴 ───────── */
+.chalk-font {
+  font-family: "Gaegu", var(--default-font-family, ui-sans-serif, system-ui, sans-serif);
+  letter-spacing: normal;
+}
+.chalk-font :is(input, textarea, select) {
+  font-family: var(--default-font-family, ui-sans-serif, system-ui, sans-serif);
+}

@@ -124,7 +124,7 @@ export default function RecruitBoard({ currentUserId }: RecruitBoardProps) {
     <section className={CHALK_TEXT}>
       <div className="flex flex-wrap items-end justify-between gap-3 border-b border-dashed border-[#f4f1e6]/30 pb-3">
         <div>
-          <h2 className="text-xl font-bold tracking-wide lg:text-2xl 2xl:text-3xl">
+          <h2 className="text-xl font-bold lg:text-2xl 2xl:text-3xl">
             팀원 모집 공지
           </h2>
           <p className={`mt-0.5 text-xs lg:text-sm ${CHALK_TEXT_DIM}`}>

@@ -1,5 +1,9 @@
 import type { CSSProperties, ReactNode } from "react";
 import Link from "next/link";
+import "@fontsource/gaegu/latin-400.css";
+import "@fontsource/gaegu/latin-700.css";
+import "@fontsource/gaegu/korean-400.css";
+import "@fontsource/gaegu/korean-700.css";
 import {
   CLASSROOM_ASPECT_RATIO,
   CLASSROOM_BACKGROUND,
@@ -61,7 +65,7 @@ export default function ClassroomBoard({
 
   return (
     <div
-      className="classroom-cursor relative min-h-dvh overflow-hidden bg-[#0d1512] lg:h-dvh lg:min-h-0 lg:[container-type:size]"
+      className="classroom-cursor chalk-font relative min-h-dvh overflow-hidden bg-[#0d1512] lg:h-dvh lg:min-h-0 lg:[container-type:size]"
       style={layoutVars}
     >
       {/* 폰: 뒤에 흐린 교실 사진 */}

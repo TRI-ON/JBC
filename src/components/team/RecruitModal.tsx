@@ -80,12 +80,12 @@ export default function RecruitModal({
 
   // 칠판(transform 걸린 영역) 밖, body에 띄워서 화면 전체를 덮게
   return createPortal(
-    <div className="classroom-cursor fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 backdrop-blur-[2px]">
+    <div className="classroom-cursor chalk-font fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 backdrop-blur-[2px]">
       <div
         className={`w-full max-w-md rounded-xl border-2 border-dashed border-[#f4f1e6]/45 bg-[#1f3b2f] p-6 shadow-2xl shadow-black/60 lg:max-w-lg lg:p-8 ${CHALK_TEXT}`}
       >
         <div className="flex items-center justify-between">
-          <h2 className="text-xl font-bold tracking-wide lg:text-2xl">
+          <h2 className="text-xl font-bold lg:text-2xl">
             팀원 모집합니다
           </h2>
           <button
