@@ -62,7 +62,7 @@ async function TeamRoomContent({ params }: TeamRoomPageProps) {
         <aside
           className={`${CHALK_CARD} flex min-h-0 flex-col overflow-hidden wide:h-full`}
         >
-          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 chalk-scroll">
+          <div className="min-h-0 flex-1 p-4 chalk-scroll wide:overflow-y-auto wide:overscroll-contain">
             <p className="text-xs font-semibold text-(--login-gold) lg:text-sm">
               팀플 방
             </p>
