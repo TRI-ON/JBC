@@ -157,7 +157,7 @@ export default function TeamChatPanel({
           maxLength={500}
           value={content}
           onChange={(e) => setContent(e.target.value)}
-          placeholder="팀플 채팅을 입력하세요..."
+          placeholder="채팅을 입력하세요"
           className={`${CHALK_INPUT} flex-1`}
         />
         <button
