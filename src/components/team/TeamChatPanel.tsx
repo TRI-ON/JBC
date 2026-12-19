@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import type { RealtimeChannel } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/client";
 import type { TeamMessage } from "@/types/team";
 
@@ -11,6 +12,8 @@ interface TeamChatPanelProps {
   currentDepartment: string | null;
   initialMessages: TeamMessage[];
 }
+
+const MESSAGES_TABLE = "messages";
 
 export default function TeamChatPanel({
   roomId,
@@ -25,6 +28,7 @@ export default function TeamChatPanel({
   const [content, setContent] = useState("");
   const [sending, setSending] = useState(false);
   const bottomRef = useRef<HTMLDivElement | null>(null);
+  const channelRef = useRef<RealtimeChannel | null>(null);
 
   useEffect(() => {
     const channel = supabase
@@ -38,7 +42,10 @@ export default function TeamChatPanel({
       })
       .subscribe();
 
+    channelRef.current = channel;
+
     return () => {
+      channelRef.current = null;
       supabase.removeChannel(channel);
     };
   }, [roomId, supabase]);
@@ -55,7 +62,7 @@ export default function TeamChatPanel({
     setSending(true);
     try {
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const { data, error } = await (supabase.from("team_messages" as any) as any)
+      const { data, error } = await (supabase.from(MESSAGES_TABLE as any) as any)
         .insert({
           room_id: roomId,
           sender_id: currentUserId,
@@ -76,7 +83,8 @@ export default function TeamChatPanel({
         prev.some((m) => m.id === saved.id) ? prev : [...prev, saved]
       );
 
-      await supabase.channel(`team:${roomId}`).send({
+      const channel = channelRef.current ?? supabase.channel(`team:${roomId}`);
+      await channel.send({
         type: "broadcast",
         event: "chat",
         payload: saved,

@@ -172,7 +172,8 @@ export async function confirmRecruitAndCreateRoom(
 
   const { data: roomData, error: roomError } = await table(supabase, ROOMS_TABLE)
     .insert({
-      title: `${post.team_name} · ${post.project_title}`,
+      name: `${post.team_name} · ${post.project_title}`,
+      type: "team", // DB CHECK 제약이 있다면 허용된 값으로 맞추기
       created_by: post.author_id,
     })
     .select("*")
@@ -184,7 +185,7 @@ export async function confirmRecruitAndCreateRoom(
   const memberRows = participantIds.map((userId) => ({
     room_id: room.id,
     user_id: userId,
-    role: userId === post.author_id ? "leader" : "member",
+    role: userId === post.author_id ? "owner" : "member",
   }));
 
   const { error: tmError } = await table(supabase, ROOM_MEMBERS_TABLE).upsert(

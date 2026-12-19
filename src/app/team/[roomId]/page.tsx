@@ -1,3 +1,5 @@
+import { Suspense } from "react";
+import { connection } from "next/server";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
@@ -8,7 +10,8 @@ interface TeamRoomPageProps {
   params: Promise<{ roomId: string }>;
 }
 
-export default async function TeamRoomPage({ params }: TeamRoomPageProps) {
+async function TeamRoomContent({ params }: TeamRoomPageProps) {
+  await connection();
   const { roomId } = await params;
   const supabase = await createClient();
 
@@ -38,12 +41,15 @@ export default async function TeamRoomPage({ params }: TeamRoomPageProps) {
     redirect("/");
   }
 
+  const roomTitle =
+    "name" in room && typeof room.name === "string" ? room.name : room.title;
+
   return (
     <main className="mx-auto max-w-4xl space-y-6 px-6 py-8">
       <div className="flex flex-wrap items-center justify-between gap-4 border-b border-neutral-200 pb-4">
         <div>
           <p className="text-xs font-semibold text-amber-600">팀플 서버</p>
-          <h1 className="text-2xl font-bold text-neutral-900">{room.title}</h1>
+          <h1 className="text-2xl font-bold text-neutral-900">{roomTitle}</h1>
         </div>
         <Link
           href="/"
@@ -91,5 +97,19 @@ export default async function TeamRoomPage({ params }: TeamRoomPageProps) {
         />
       </div>
     </main>
+  );
+}
+
+export default function TeamRoomPage({ params }: TeamRoomPageProps) {
+  return (
+    <Suspense
+      fallback={
+        <main className="mx-auto max-w-4xl px-6 py-8 text-sm text-neutral-500">
+          팀플 서버를 불러오는 중...
+        </main>
+      }
+    >
+      <TeamRoomContent params={params} />
+    </Suspense>
   );
 }
