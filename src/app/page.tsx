@@ -11,6 +11,7 @@ import {
   type PlazaSelf,
 } from "@/hooks/usePlazaPresence";
 import { createClient } from "@/lib/supabase/client";
+import type { Seat } from "@/constants/seats";
 import type { PlazaStatus } from "@/types/plaza";
 
 /** 광장 서버 ID (채널 server:main) */
@@ -23,6 +24,8 @@ const ACTION_ERROR_TEXT: Record<PlazaActionErrorCode, string> = {
   NO_BENCH: "앉을 수 있는 벤치가 아니에요",
   TOO_FAST: "조금만 천천히 눌러 주세요",
   NO_TARGET: "지금 광장에 없는 분이에요",
+  EMPTY: "보낼 내용을 입력해 주세요",
+  CHAT_CONNECTING: "채팅에 연결하는 중이에요. 잠시 뒤 다시 보내 주세요",
 };
 
 export default function HomePage() {
@@ -87,22 +90,37 @@ export default function HomePage() {
   }, [notice, dismissNotice]);
 
   const handleStatusChange = (status: PlazaStatus) => {
+    tryAction(() => plaza.setStatus(status));
+  };
+
+  // 행동 실패(PlazaActionError)는 토스트로 알리고 false
+  const tryAction = (action: () => void): boolean => {
     try {
-      plaza.setStatus(status);
+      action();
+      return true;
     } catch (e) {
-      if (e instanceof PlazaActionError) showToast(ACTION_ERROR_TEXT[e.code]);
-      else throw e;
+      if (e instanceof PlazaActionError) {
+        showToast(ACTION_ERROR_TEXT[e.code]);
+        return false;
+      }
+      throw e;
     }
   };
 
   const handleCheer = (targetUserId: string) => {
-    try {
-      plaza.sendCheer(targetUserId);
-    } catch (e) {
-      if (e instanceof PlazaActionError) showToast(ACTION_ERROR_TEXT[e.code]);
-      else throw e;
-    }
+    tryAction(() => plaza.sendCheer(targetUserId));
   };
+  const handleClaimBench = (seatId: Seat["id"]) => {
+    tryAction(() => plaza.claimBench(seatId));
+  };
+  const handleStandUp = () => {
+    tryAction(() => plaza.standUp());
+  };
+  const handleSendChat = (text: string) => tryAction(() => plaza.sendChat(text));
+
+  // 벤치에 앉아 있으면 하단에 채팅 입력창이 더 있으므로 토스트를 그만큼 올림
+  const onBench =
+    plaza.users.find((u) => u.userId === self?.userId)?.seatId.startsWith("bench-") ?? false;
 
   const overlay = loadError
     ? { title: "광장 정보를 불러오지 못했어요", body: "잠시 뒤 새로고침해 주세요." }
@@ -134,6 +152,12 @@ export default function HomePage() {
         onCheer={handleCheer}
         cheers={plaza.cheers}
         onCheerShown={plaza.cheerShown}
+        onClaimBench={handleClaimBench}
+        onStandUp={handleStandUp}
+        chats={plaza.chats}
+        onChatShown={plaza.chatShown}
+        onSendChat={handleSendChat}
+        canChat={plaza.canChat}
       />
 
       {/* 인원 (좌상단). 위쪽 가운데는 응원 토스트 자리 */}
@@ -149,12 +173,16 @@ export default function HomePage() {
             : `${plaza.count} / ${plaza.capacity}`}
       </div>
 
-      {/* 안내 토스트: 하단 상태 버튼 바로 위 */}
+      {/* 안내 토스트: 하단 상태 버튼(앉아 있으면 채팅 입력창) 바로 위 */}
       {toast && (
         <div
           key={toast.id}
           role="status"
-          className="pointer-events-none absolute inset-x-0 bottom-[calc(max(1rem,env(safe-area-inset-bottom))+4rem)] z-[10001] flex justify-center px-4"
+          className={`pointer-events-none absolute inset-x-0 z-[10001] flex justify-center px-4 ${
+            onBench
+              ? "bottom-[calc(max(1rem,env(safe-area-inset-bottom))+7.5rem)]"
+              : "bottom-[calc(max(1rem,env(safe-area-inset-bottom))+4rem)]"
+          }`}
         >
           <span
             className="rounded-full px-4 py-2 text-sm text-white backdrop-blur"

@@ -59,6 +59,7 @@ import {
   STATUS_ICON_SIZE_EM,
   UI_ACCENT,
   UI_ACCENT_LABEL_BG,
+  UI_ACCENT_TEXT,
   UI_LABEL_BG,
 } from "@/constants/plaza";
 import type { Seat } from "@/constants/seats";
@@ -79,6 +80,8 @@ interface Props {
   onCheer: () => void;
   /** 머리 위로 🍠이 떠오르는 효과: 값이 바뀔 때마다(키) 한 번 재생. 없으면 없음 */
   floatKey?: string | number | null;
+  /** 머리 위 말풍선 글. 없으면 표시 안 함 (프로필 카드가 열려 있으면 카드가 우선) */
+  bubble?: string | null;
 }
 
 const BG_RATIO = PLAZA_BACKGROUND.height / PLAZA_BACKGROUND.width;
@@ -110,6 +113,7 @@ export default function PlazaCharacter({
   justSent,
   onCheer,
   floatKey,
+  bubble,
 }: Props) {
   const sprite = getCharacterSprite(seat);
   const scale = perspectiveScale(seat.y);
@@ -414,6 +418,37 @@ export default function PlazaCharacter({
       </button>
 
       {cheerFloat}
+
+      {/* 말풍선: 카드와 같은 방식으로 [말풍선 → 보이지 않는 이름표 복제]를 쌓아 이름표 바로 위에 붙임 */}
+      {bubble && !cardOpen && (
+        <div
+          aria-live="polite"
+          className="pointer-events-none absolute flex flex-col items-center"
+          style={{
+            left: 0,
+            bottom: `${-top}cqw`,
+            paddingBottom: `${LABEL_GAP_CQW}cqw`,
+            transform: "translateX(-50%)",
+            fontSize: `max(${LABEL_MIN_FONT_PX}px, ${labelFont}cqw)`,
+            // 이름표(내 것 100000)보다 위, 프로필 카드보다 아래
+            zIndex: PROFILE_CARD_Z_INDEX - 1,
+          }}
+        >
+          <div
+            className="w-max max-w-[10em] whitespace-pre-wrap break-words rounded-xl px-[0.7em] py-[0.35em] text-center leading-snug"
+            style={{
+              marginBottom: "0.4em",
+              background: "rgba(255, 250, 240, 0.92)",
+              color: UI_ACCENT_TEXT,
+            }}
+          >
+            {bubble}
+          </div>
+          <div aria-hidden className="invisible flex flex-col items-center whitespace-nowrap">
+            {labelBody}
+          </div>
+        </div>
+      )}
 
       {/* 프로필 카드: 버튼 안에 버튼을 넣을 수 없어서 형제로 둠.
           이름표와 같은 위치·글자 크기의 상자 안에서 [카드 → 보이지 않는 이름표 복제] 순으로 쌓아서,
