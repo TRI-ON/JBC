@@ -273,7 +273,7 @@ export default function PlazaScene({
                 >
                   <span
                     aria-hidden
-                    className="block h-[3.2em] w-[9em] rounded-[50%] border-2 border-dashed border-[#fff3d6]/55 transition duration-200 group-hover:border-[#fff3d6] group-hover:bg-[#fff3d6]/10 group-hover:shadow-[0_0_14px_3px_rgba(255,243,214,0.45)] group-focus-visible:border-[#fff3d6] group-focus-visible:shadow-[0_0_14px_3px_rgba(255,243,214,0.45)]"
+                    className="block h-[2.6em] w-[7.2em] rounded-[50%] border-2 border-dashed border-[#fff3d6]/55 transition duration-200 group-hover:border-[#fff3d6] group-hover:bg-[#fff3d6]/10 group-hover:shadow-[0_0_14px_3px_rgba(255,243,214,0.45)] group-focus-visible:border-[#fff3d6] group-focus-visible:shadow-[0_0_14px_3px_rgba(255,243,214,0.45)]"
                   />
                   <span
                     aria-hidden
