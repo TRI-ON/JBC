@@ -18,7 +18,7 @@ export default function PlazaCheerToast({ group, groupKey, leaving }: Props) {
   return (
     <div
       role="status"
-      className="pointer-events-none absolute inset-x-0 top-0 z-[10001] flex justify-center px-4 pt-[max(1.75rem,calc(env(safe-area-inset-top)+0.75rem))]"
+      className="pointer-events-none absolute inset-x-0 top-0 z-[10001] flex justify-center px-4 pt-[max(4rem,calc(env(safe-area-inset-top)+3.25rem))]"
     >
       {group.length > 0 && (
         <div

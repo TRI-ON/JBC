@@ -250,7 +250,7 @@ export default function PlazaScene({
               }}
             />
           </div>
-          {/* 빈 벤치: 운동장에 있을 때만 앉기 버튼 */}
+          {/* 빈 벤치: 운동장에 있을 때만 바닥에 점선 타원(자리 표시). 누르면 앉기 */}
           {me &&
             !onBench &&
             BENCH_SEATS.filter((b) => !users.some((u) => u.seatId === b.id)).map(
@@ -258,22 +258,29 @@ export default function PlazaScene({
                 <button
                   key={bench.id}
                   type="button"
-                  aria-label="이 벤치에 앉기"
+                  aria-label="벤치에 앉기"
                   onClick={(e) => {
                     e.stopPropagation();
                     onClaimBench(bench.id);
                   }}
-                  // 앞줄 벤치는 위로, 뒷줄 벤치는 아래로 띄워서 서로 겹치지 않게
-                  className={`absolute -translate-x-1/2 ${bench.facing === "front" ? "-translate-y-full" : "translate-y-1/4"} whitespace-nowrap rounded-full px-[0.6em] py-[0.2em] font-medium text-white backdrop-blur transition hover:brightness-110`}
+                  className="group absolute -translate-x-1/2 -translate-y-1/2 cursor-pointer p-[0.4em] outline-none"
                   style={{
                     left: `${bench.x}%`,
                     top: `${bench.y}%`,
                     fontSize: "max(11px, 0.9cqw)",
-                    background: UI_BUTTON_BG,
                     zIndex: Math.round(bench.y * 20) - 2,
                   }}
                 >
-                  앉기
+                  <span
+                    aria-hidden
+                    className="block h-[3.2em] w-[9em] rounded-[50%] border-2 border-dashed border-[#fff3d6]/55 transition duration-200 group-hover:border-[#fff3d6] group-hover:bg-[#fff3d6]/10 group-hover:shadow-[0_0_14px_3px_rgba(255,243,214,0.45)] group-focus-visible:border-[#fff3d6] group-focus-visible:shadow-[0_0_14px_3px_rgba(255,243,214,0.45)]"
+                  />
+                  <span
+                    aria-hidden
+                    className="pointer-events-none absolute bottom-full left-1/2 -translate-x-1/2 whitespace-nowrap rounded-md bg-black/55 px-[0.6em] py-[0.15em] font-medium text-[#fff3d6] opacity-0 backdrop-blur-sm transition-opacity duration-200 group-hover:opacity-100 group-focus-visible:opacity-100"
+                  >
+                    여기 앉기
+                  </span>
                 </button>
               ),
             )}
