@@ -240,8 +240,9 @@ class Sim {
     this.server = new FakeServer(this.clock, mulberry32(seed * 7919 + 1));
   }
 
-  deps(net: FakeNet): PresenceDeps {
+  deps(net: FakeNet, seatStore?: PresenceDeps["seatStore"]): PresenceDeps {
     return {
+      seatStore,
       createChannel: (_topic, key) => new FakeChannel(this.server, key, net),
       removeChannel: (ch) => (ch as FakeChannel).leave(),
       now: () => this.clock.t,
@@ -252,14 +253,14 @@ class Sim {
     };
   }
 
-  join(userId: string, capacity?: number): Client {
+  join(userId: string, capacity?: number, seatStore?: PresenceDeps["seatStore"]): Client {
     let last: PlazaPresenceSnapshot | null = null;
     const seen = new Set<string>();
     const net: FakeNet = { down: false, dropTracks: false, channels: new Set() };
     const controller = new PlazaPresenceController(
       "main",
       { userId, nickname: `닉-${userId}`, department: null },
-      this.deps(net),
+      this.deps(net, seatStore),
       (s) => {
         last = s;
         seen.add(s.connection);
@@ -565,4 +566,84 @@ test("중복 접속으로 새 탭을 열어도 정원 순번 유지 (joinedAt = 
   assert.equal(mine.joinedAt, oldJoinedAt + 1);
   const other = fresh.snap().users.find((u) => u.userId === "other")!;
   assert.ok(mine.joinedAt < other.joinedAt, "나중에 들어온 사람보다 앞 순번");
+});
+
+/** 탭 하나의 sessionStorage 흉내 */
+function memoryStore() {
+  let v: string | null = null;
+  return { load: () => v, save: (x: string) => void (v = x) };
+}
+
+test("새로고침: 옛 탭이 바로 나가도 저장해 둔 같은 자리·상태로 돌아옴", async () => {
+  const sim = new Sim(41);
+  const other = sim.join("other");
+  const store = memoryStore();
+  const me = sim.join("me", undefined, store);
+  await sim.clock.advance(3_000);
+  me.controller.setStatus("study");
+  await sim.clock.advance(1_000);
+  const before = me.snap().users.find((u) => u.userId === "me")!;
+
+  sim.leave(me); // 새로고침 = 옛 탭 즉시 퇴장
+  await sim.clock.advance(500);
+  const again = sim.join("me", undefined, store);
+  await sim.clock.advance(3_000);
+
+  const after = again.snap().users.find((u) => u.userId === "me")!;
+  assert.equal(again.snap().connection, "ready");
+  assert.equal(after.seatId, before.seatId);
+  assert.equal(after.status, "study");
+  const seenByOther = other.snap().users.find((u) => u.userId === "me")!;
+  assert.equal(seenByOther.seatId, before.seatId);
+  sim.assertConverged(2);
+});
+
+test("새로고침 사이에 남이 그 자리에 앉았으면 다른 빈자리로", async () => {
+  const sim = new Sim(42);
+  const store = memoryStore();
+  const me = sim.join("me", undefined, store);
+  await sim.clock.advance(3_000);
+  const mySeat = me.snap().users.find((u) => u.userId === "me")!.seatId;
+  sim.leave(me);
+  // 내 자리를 저장해 둔 다른 사람이 먼저 들어옴 (같은 자리를 고르게 강제)
+  const otherStore = memoryStore();
+  otherStore.save(store.load()!.replace(/"userId":"me"/, '"userId":"other"'));
+  sim.join("other", undefined, otherStore);
+  await sim.clock.advance(3_000);
+  const again = sim.join("me", undefined, store);
+  await sim.clock.advance(3_000);
+  const seats = again.snap().users.map((u) => [u.userId, u.seatId]);
+  assert.deepEqual(seats.find(([id]) => id === "other")![1], mySeat);
+  assert.notEqual(seats.find(([id]) => id === "me")![1], mySeat);
+  sim.assertConverged(2);
+});
+
+test("저장된 자리는 다른 계정이거나 10분이 지났거나 값이 깨졌으면 쓰지 않음", async () => {
+  const sim = new Sim(43);
+  const store = memoryStore();
+  const me = sim.join("me", undefined, store);
+  await sim.clock.advance(3_000);
+  me.controller.setStatus("rest");
+  await sim.clock.advance(1_000);
+  sim.leave(me);
+  const saved = store.load()!;
+
+  const wrongUser = memoryStore();
+  wrongUser.save(saved);
+  const b = sim.join("someone-else", undefined, wrongUser);
+  await sim.clock.advance(3_000);
+  assert.equal(b.snap().users.find((u) => u.userId === "someone-else")!.status, null);
+  sim.leave(b);
+
+  await sim.clock.advance(10 * 60_000 + 1);
+  const late = sim.join("me", undefined, store);
+  await sim.clock.advance(3_000);
+  assert.equal(late.snap().users.find((u) => u.userId === "me")!.status, null);
+  sim.leave(late);
+
+  const broken = memoryStore();
+  broken.save("{not json");
+  const c = sim.join("me", undefined, broken);
+  await sim.clock.advance(3_000);
+  assert.equal(c.snap().connection, "ready");
 });

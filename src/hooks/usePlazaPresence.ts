@@ -41,7 +41,16 @@ function newTabId(): string {
   return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}-${Math.random().toString(36).slice(2)}`;
 }
 
-function createSupabaseDeps(): PresenceDeps {
+/** 새로고침 후 같은 자리로 돌아오기 위한 저장소. 탭마다 따로라 탭 두 개가 서로 덮어쓰지 않음 */
+function sessionSeatStore(serverId: string): PresenceDeps["seatStore"] {
+  const key = `plaza:${serverId}:seat`;
+  return {
+    load: () => window.sessionStorage.getItem(key),
+    save: (value) => window.sessionStorage.setItem(key, value),
+  };
+}
+
+function createSupabaseDeps(serverId: string): PresenceDeps {
   const supabase = createClient();
   return {
     createChannel: (topic, presenceKey) =>
@@ -58,6 +67,7 @@ function createSupabaseDeps(): PresenceDeps {
     clearTimeout: (handle) => window.clearTimeout(handle as number),
     random: () => Math.random(),
     newTabId,
+    seatStore: sessionSeatStore(serverId),
   };
 }
 
@@ -78,7 +88,7 @@ export function usePlazaPresence(serverId: string, self: PlazaSelf | null) {
     const controller = new PlazaPresenceController(
       serverId,
       { userId, nickname, department },
-      createSupabaseDeps(),
+      createSupabaseDeps(serverId),
       setSnapshot,
     );
     controllerRef.current = controller;

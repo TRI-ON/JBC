@@ -15,6 +15,7 @@ import {
   pickRandomFreeSeat,
   resolvePlaza,
   seatForLoser,
+  parsePlazaUser,
   type PlazaResolution,
 } from "./presence";
 
@@ -76,7 +77,15 @@ export interface PresenceDeps {
   clearTimeout(handle: unknown): void;
   random(): number;
   newTabId(): string;
+  /**
+   * 새로고침해도 같은 자리·상태로 돌아오도록 이 탭의 마지막 자리를 저장 (브라우저에서는 sessionStorage).
+   * 새로고침하면 옛 탭이 바로 퇴장해서 Presence만으로는 이어받을 자리가 없음
+   */
+  seatStore?: { load(): string | null; save(value: string): void };
 }
+
+/** 저장해 둔 자리는 이 시간 안에 돌아왔을 때만 씀 */
+export const SAVED_SEAT_TTL_MS = 10 * 60_000;
 
 /** 빈 광장은 sync가 안 올 수 있어 구독 후 이 시간이 지나면 그냥 입장 */
 export const ENTRY_FALLBACK_MS = 1_500;
@@ -376,11 +385,15 @@ export class PlazaPresenceController {
       ownShown !== undefined &&
       ownShown.tabId === prev.tabId &&
       ownShown.seatId === prev.seatId;
+    // 옛 탭이 없으면(새로고침) 저장해 둔 자리가 비어 있을 때 그 자리로
+    const saved = hasRoom && !inherit && !prev ? this.loadSavedSeat(others.users) : null;
     const seatId = !hasRoom
       ? null
       : inherit
         ? prev.seatId
-        : pickRandomFreeSeat(others.users, this.self.userId, () => this.deps.random());
+        : saved
+          ? saved.seatId
+          : pickRandomFreeSeat(others.users, this.self.userId, () => this.deps.random());
 
     if (!seatId) {
       this.phase = "waiting";
@@ -399,9 +412,9 @@ export class PlazaPresenceController {
       nickname: this.self.nickname,
       department: this.self.department,
       seatId,
-      status: prev ? prev.status : null,
+      status: prev ? prev.status : saved ? saved.status : null,
       joinedAt: this.joinedAt,
-      seatedAt: inherit ? prev.seatedAt : this.deps.now(),
+      seatedAt: inherit ? prev.seatedAt : saved ? saved.seatedAt : this.deps.now(),
       tabId: this.tabId,
     });
     if (this.snapshot.connection !== "connecting") this.update({ connection: "connecting" });
@@ -500,7 +513,46 @@ export class PlazaPresenceController {
   /** 최신 값을 정하고 예산 안에서 track (없으면 합쳐서 나중에) */
   private setMine(next: PlazaUser) {
     this.mine = next;
+    this.saveSeat(next);
     this.flush();
+  }
+
+  private saveSeat(user: PlazaUser) {
+    try {
+      this.deps.seatStore?.save(JSON.stringify({ user, savedAt: this.deps.now() }));
+    } catch {
+      // 저장 공간을 못 쓰는 환경(사생활 보호 모드 등)이면 그냥 넘어감
+    }
+  }
+
+  /** 저장된 자리: 같은 계정이고, 오래되지 않았고, 지금 아무도 없는 자리일 때만 */
+  private loadSavedSeat(others: PlazaUser[]): PlazaUser | null {
+    let raw: string | null = null;
+    try {
+      raw = this.deps.seatStore?.load() ?? null;
+    } catch {
+      return null;
+    }
+    if (!raw) return null;
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(raw);
+    } catch {
+      return null;
+    }
+    if (typeof parsed !== "object" || parsed === null) return null;
+    const { user, savedAt } = parsed as { user?: unknown; savedAt?: unknown };
+    const saved = parsePlazaUser(user);
+    if (
+      !saved ||
+      saved.userId !== this.self.userId ||
+      typeof savedAt !== "number" ||
+      this.deps.now() - savedAt > SAVED_SEAT_TTL_MS ||
+      others.some((u) => u.seatId === saved.seatId)
+    ) {
+      return null;
+    }
+    return saved;
   }
 
   private flush() {
