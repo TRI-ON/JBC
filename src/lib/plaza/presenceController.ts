@@ -33,7 +33,12 @@ export interface PlazaNotice {
   id: number;
 }
 
-export type PlazaActionErrorCode = "NOT_READY" | "SEAT_TAKEN" | "NO_BENCH" | "TOO_FAST";
+export type PlazaActionErrorCode =
+  | "NOT_READY"
+  | "SEAT_TAKEN"
+  | "NO_BENCH"
+  | "TOO_FAST"
+  | "NO_TARGET";
 export class PlazaActionError extends Error {
   constructor(public readonly code: PlazaActionErrorCode) {
     super(code);
@@ -55,6 +60,10 @@ export interface PlazaPresenceSnapshot {
   notice: PlazaNotice | null;
 }
 
+/** 광장 채널에서 주고받는 Broadcast 이벤트 (채널을 열 때 한 번에 등록) */
+export const PLAZA_BROADCAST_EVENTS = ["cheer"] as const;
+export type PlazaBroadcastEvent = (typeof PLAZA_BROADCAST_EVENTS)[number];
+
 /** Supabase RealtimeChannel 중 여기서 쓰는 부분 */
 export interface PresenceChannel {
   on(
@@ -62,6 +71,16 @@ export interface PresenceChannel {
     filter: { event: "sync" },
     callback: () => void,
   ): PresenceChannel;
+  on(
+    type: "broadcast",
+    filter: { event: string },
+    callback: (message: { payload?: unknown }) => void,
+  ): PresenceChannel;
+  send(message: {
+    type: "broadcast";
+    event: string;
+    payload: Record<string, unknown>;
+  }): Promise<unknown>;
   subscribe(callback: (status: string, err?: Error) => void): PresenceChannel;
   presenceState(): Record<string, ReadonlyArray<unknown>>;
   track(payload: Record<string, unknown>): Promise<unknown>;
@@ -140,6 +159,7 @@ export class PlazaPresenceController {
   private recoverable = false;
   /** 연결마다 증가: 닫힌 채널의 늦은 콜백 무시용 */
   private generation = 0;
+  private broadcastHandlers = new Map<string, Set<(payload: unknown) => void>>();
 
   constructor(
     private readonly serverId: string,
@@ -185,6 +205,29 @@ export class PlazaPresenceController {
 
   dismissNotice(): void {
     if (this.snapshot.notice) this.update({ notice: null });
+  }
+
+  /** 광장 채널 Broadcast 수신 등록. 반환값을 호출하면 해제 */
+  onBroadcast(event: PlazaBroadcastEvent, handler: (payload: unknown) => void): () => void {
+    let set = this.broadcastHandlers.get(event);
+    if (!set) {
+      set = new Set();
+      this.broadcastHandlers.set(event, set);
+    }
+    set.add(handler);
+    return () => {
+      set.delete(handler);
+    };
+  }
+
+  /** 광장 채널로 Broadcast 전송 (나에게는 오지 않음). 입장 전이면 NOT_READY */
+  broadcast(event: PlazaBroadcastEvent, payload: Record<string, unknown>): void {
+    if (this.snapshot.connection !== "ready" || !this.channel) {
+      throw new PlazaActionError("NOT_READY");
+    }
+    void this.channel.send({ type: "broadcast", event, payload }).catch(() => {
+      // 전송 실패는 채널 상태 콜백에서 드러나므로 여기선 무시
+    });
   }
 
   /** 벤치에 앉기. 이미 찬 벤치면 SEAT_TAKEN. 동시 클릭은 충돌 규칙으로 정리되고 진 쪽엔 BENCH_TAKEN 알림 */
@@ -264,6 +307,12 @@ export class PlazaPresenceController {
     channel.on("presence", { event: "sync" }, () => {
       if (gen === this.generation) this.onSync();
     });
+    for (const event of PLAZA_BROADCAST_EVENTS) {
+      channel.on("broadcast", { event }, (message) => {
+        if (gen !== this.generation) return;
+        for (const handler of this.broadcastHandlers.get(event) ?? []) handler(message.payload);
+      });
+    }
     channel.subscribe((status, err) => {
       if (gen !== this.generation) return;
       if (status === "SUBSCRIBED") {

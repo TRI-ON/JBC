@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Seat } from "@/constants/seats";
 import { createClient } from "@/lib/supabase/client";
+import { PlazaCheerController } from "@/lib/plaza/cheer";
 import { PLAZA_CAPACITY } from "@/lib/plaza/presence";
 import {
   PlazaActionError,
@@ -12,7 +13,7 @@ import {
   type PresenceChannel,
   type PresenceDeps,
 } from "@/lib/plaza/presenceController";
-import type { PlazaStatus } from "@/types/plaza";
+import type { PlazaCheer, PlazaStatus } from "@/types/plaza";
 
 export {
   PlazaActionError,
@@ -30,11 +31,13 @@ const INITIAL: PlazaPresenceSnapshot = {
   notice: null,
 };
 
+const NO_CHEERS: PlazaCheer[] = [];
+
 /**
- * 탭 ID. crypto.randomUUID는 https·localhost에서만 있어서
+ * 탭 ID·응원 ID. crypto.randomUUID는 https·localhost에서만 있어서
  * 폰에서 http://192.168.x.x 로 열 때를 위해 대체값을 씀
  */
-function newTabId(): string {
+function randomId(): string {
   if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
     return crypto.randomUUID();
   }
@@ -66,7 +69,7 @@ function createSupabaseDeps(serverId: string): PresenceDeps {
     setTimeout: (fn, ms) => window.setTimeout(fn, ms),
     clearTimeout: (handle) => window.clearTimeout(handle as number),
     random: () => Math.random(),
-    newTabId,
+    newTabId: randomId,
     seatStore: sessionSeatStore(serverId),
   };
 }
@@ -78,6 +81,8 @@ function createSupabaseDeps(serverId: string): PresenceDeps {
 export function usePlazaPresence(serverId: string, self: PlazaSelf | null) {
   const [snapshot, setSnapshot] = useState<PlazaPresenceSnapshot>(INITIAL);
   const controllerRef = useRef<PlazaPresenceController | null>(null);
+  const [cheers, setCheers] = useState<PlazaCheer[]>([]);
+  const cheerRef = useRef<PlazaCheerController | null>(null);
 
   const userId = self?.userId;
   const nickname = self?.nickname;
@@ -91,11 +96,23 @@ export function usePlazaPresence(serverId: string, self: PlazaSelf | null) {
       createSupabaseDeps(serverId),
       setSnapshot,
     );
+    const cheer = new PlazaCheerController(
+      { userId, nickname, department },
+      controller,
+      randomId,
+      setCheers,
+    );
     controllerRef.current = controller;
+    cheerRef.current = cheer;
+    cheer.start();
     controller.start();
     return () => {
+      cheer.stop();
       controller.stop();
+      // 계정·서버가 바뀌어 다시 접속할 때 이전 세션의 응원이 남지 않게
+      setCheers([]);
       if (controllerRef.current === controller) controllerRef.current = null;
+      if (cheerRef.current === cheer) cheerRef.current = null;
     };
   }, [serverId, userId, nickname, department]);
 
@@ -128,6 +145,14 @@ export function usePlazaPresence(serverId: string, self: PlazaSelf | null) {
   /** replaced / error 뒤 "여기서 다시 접속" */
   const reconnect = useCallback(() => controllerRef.current?.start(), []);
   const dismissNotice = useCallback(() => controllerRef.current?.dismissNotice(), []);
+  /** 응원 보내기. 실패 시 PlazaActionError (NOT_READY / NO_TARGET / TOO_FAST) */
+  const sendCheer = useCallback((targetUserId: string) => {
+    const c = cheerRef.current;
+    if (!c) throw new PlazaActionError("NOT_READY");
+    c.send(targetUserId);
+  }, []);
+  /** 토스트 표시가 끝난 응원 제거 */
+  const cheerShown = useCallback((cheerId: string) => cheerRef.current?.shown(cheerId), []);
 
   const visible = self ? snapshot : INITIAL;
   return {
@@ -141,5 +166,9 @@ export function usePlazaPresence(serverId: string, self: PlazaSelf | null) {
     setStatus,
     reconnect,
     dismissNotice,
+    /** 나에게 온 응원 (아직 표시 안 된 것) */
+    cheers: self ? cheers : NO_CHEERS,
+    sendCheer,
+    cheerShown,
   };
 }
