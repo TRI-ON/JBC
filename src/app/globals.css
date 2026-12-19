@@ -1,0 +1,503 @@
+@import "tailwindcss";
+
+/* 넓고(lg, 1024px 이상) 높은(1000px 이상) 화면: 로그인 화면에서 입력창·글자 등을 한 단계 키울 때만 씀 */
+@custom-variant lg-tall (@media (width >= 64rem) and (height >= 1000px));
+
+/* 큰 화면(lg)이면서 가로가 4:3 이상으로 넓을 때만: 교실 배경 + 칠판 배치. 세로로 긴 화면은 폰과 같은 칠판 카드 */
+@custom-variant wide (@media (width >= 64rem) and (min-aspect-ratio: 4/3));
+
+/* ───────── 광장 응원 애니메이션 (시간은 constants/plaza.ts에서 CSS 변수로 전달) ───────── */
+
+@keyframes plaza-toast-in {
+  from { opacity: 0; transform: translateY(-0.75rem); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes plaza-toast-out {
+  from { opacity: 1; transform: translateY(0); }
+  to { opacity: 0; transform: translateY(-0.75rem); }
+}
+@keyframes plaza-pop {
+  from { opacity: 0; transform: scale(0.85); }
+  to { opacity: 1; transform: scale(1); }
+}
+@keyframes plaza-float {
+  0% { opacity: 0; transform: translateY(0) scale(0.8); }
+  20% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(calc(var(--float-rise, 2.6em) * -1)) scale(1.1); }
+}
+@keyframes plaza-icon-bounce {
+  0% { transform: scale(1); }
+  40% { transform: scale(1.45); }
+  100% { transform: scale(1); }
+}
+
+.plaza-toast {
+  animation: plaza-toast-in var(--plaza-in) ease-out both;
+}
+/* 표시 시간이 끝나기 직전(합쳐지며 연장될 수 있어 JS가 시점을 정함)에 붙는 클래스 */
+.plaza-toast-leaving {
+  animation: plaza-toast-out var(--plaza-out) ease-in forwards;
+}
+.plaza-pop {
+  transform-origin: 50% 100%;
+  animation: plaza-pop var(--plaza-dur) ease-out both;
+}
+.plaza-float {
+  animation: plaza-float var(--plaza-dur) ease-out both;
+}
+.plaza-icon-bounce {
+  display: inline-block;
+  animation: plaza-icon-bounce var(--plaza-dur) ease-out both;
+}
+
+/* 모션 줄이기 설정: 애니메이션 끔 (떠오르는 🍠은 아예 숨김) */
+@media (prefers-reduced-motion: reduce) {
+  .plaza-toast,
+  .plaza-toast-leaving,
+  .plaza-pop,
+  .plaza-icon-bounce {
+    animation: none;
+  }
+  .plaza-float {
+    display: none;
+  }
+}
+
+
+/* 받는 캐릭터 폴짝 + 그림자 살짝 작아짐. 같은 키프레임 두 벌(a/b)을 번갈아 써서
+   요소를 다시 만들지 않고도 매번 처음부터 재생됨 */
+@keyframes plaza-hop-a {
+  0% { transform: translateY(0) scale(1, 1); animation-timing-function: ease-out; }
+  15% { transform: translateY(0) scale(calc(1 + var(--plaza-hop-squash)), calc(1 - var(--plaza-hop-squash))); animation-timing-function: ease-out; }
+  45% { transform: translateY(calc(var(--plaza-hop-height) * -1)) scale(calc(1 - var(--plaza-hop-stretch)), calc(1 + var(--plaza-hop-stretch))); animation-timing-function: ease-in; }
+  75% { transform: translateY(0) scale(calc(1 + var(--plaza-hop-squash)), calc(1 - var(--plaza-hop-squash))); animation-timing-function: ease-out; }
+  100% { transform: translateY(0) scale(1, 1); }
+}
+@keyframes plaza-hop-b {
+  0% { transform: translateY(0) scale(1, 1); animation-timing-function: ease-out; }
+  15% { transform: translateY(0) scale(calc(1 + var(--plaza-hop-squash)), calc(1 - var(--plaza-hop-squash))); animation-timing-function: ease-out; }
+  45% { transform: translateY(calc(var(--plaza-hop-height) * -1)) scale(calc(1 - var(--plaza-hop-stretch)), calc(1 + var(--plaza-hop-stretch))); animation-timing-function: ease-in; }
+  75% { transform: translateY(0) scale(calc(1 + var(--plaza-hop-squash)), calc(1 - var(--plaza-hop-squash))); animation-timing-function: ease-out; }
+  100% { transform: translateY(0) scale(1, 1); }
+}
+@keyframes plaza-shadow-a {
+  0%, 100% { transform: scale(1); }
+  45% { transform: scale(0.85); }
+}
+@keyframes plaza-shadow-b {
+  0%, 100% { transform: scale(1); }
+  45% { transform: scale(0.85); }
+}
+/* --plaza-hop-delay: 🍠이 내려와 착지하는 시점에 맞춰 시작 (없으면 바로) */
+.plaza-hop-a { animation: plaza-hop-a var(--plaza-hop-dur) ease-out var(--plaza-hop-delay, 0ms); }
+.plaza-hop-b { animation: plaza-hop-b var(--plaza-hop-dur) ease-out var(--plaza-hop-delay, 0ms); }
+.plaza-shadow-a { animation: plaza-shadow-a var(--plaza-hop-dur) ease-out var(--plaza-hop-delay, 0ms); }
+.plaza-shadow-b { animation: plaza-shadow-b var(--plaza-hop-dur) ease-out var(--plaza-hop-delay, 0ms); }
+
+/* 🍠 위로 피어오르는 김 (🍠과 함께 떠오르는 요소 안에서 재생) */
+@keyframes plaza-steam {
+  0% { opacity: 0; transform: translateY(0) scaleX(1); }
+  30% { opacity: var(--steam-peak); }
+  60% { transform: translateY(calc(var(--steam-rise) * -0.5)) scaleX(1.4); }
+  100% { opacity: 0; transform: translateY(calc(var(--steam-rise) * -1)) scaleX(0.9); }
+}
+.plaza-steam {
+  position: absolute;
+  bottom: var(--steam-bottom);
+  width: var(--steam-w);
+  height: var(--steam-h);
+  border-radius: 999px;
+  background: linear-gradient(to top, rgba(255, 255, 255, var(--steam-alpha)), rgba(255, 255, 255, 0));
+  filter: blur(0.03em);
+  opacity: 0;
+  animation: plaza-steam var(--plaza-steam-dur) ease-out both;
+}
+
+/* 🍠 받을 때: 위에서 내려와 착지(바깥) → 통 튐(안쪽) → 흐려지며 사라짐 */
+@keyframes plaza-drop-fall {
+  from { transform: translateY(calc(var(--drop-height) * -1)); }
+  to { transform: translateY(0); }
+}
+@keyframes plaza-drop-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes plaza-drop-fade-out {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+@keyframes plaza-drop-bounce {
+  0% { transform: translateY(0) scale(1.12, 0.88); }
+  50% { transform: translateY(calc(var(--drop-bounce) * -1)) scale(0.96, 1.06); }
+  100% { transform: translateY(0) scale(1, 1); }
+}
+.plaza-drop {
+  animation:
+    plaza-drop-fall var(--drop-land) ease-out both,
+    plaza-drop-fade-in var(--drop-fade-in) ease-out both,
+    plaza-drop-fade-out var(--drop-fade-out) ease-in var(--drop-fade-out-delay) forwards;
+}
+.plaza-drop-land {
+  animation: plaza-drop-bounce var(--drop-bounce-dur) ease-out var(--drop-land);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .plaza-drop {
+    display: none;
+  }
+  .plaza-drop-land,
+  .plaza-hop-a,
+  .plaza-hop-b,
+  .plaza-shadow-a,
+  .plaza-shadow-b,
+  .plaza-steam {
+    animation: none;
+  }
+}
+
+/* ───────── 로그인 화면 (나머지 값은 constants/login.ts) ───────── */
+
+:root {
+  /* 크림·금색 톤: 그라데이션 시작색, 입력 글자색 */
+  --login-cream: #fff3d6;
+  --login-gold: #f3d79a;
+  --login-gold-deep: #d9ac5c;
+}
+
+/* 크롬 자동완성이 입력창을 하늘색·흰 바탕으로 덮지 않게:
+   배경 변화를 아주 긴 transition으로 미뤄 원래 반투명 배경을 유지하고, 글자색은 크림으로 고정 */
+.login-input:-webkit-autofill,
+.login-input:-webkit-autofill:hover,
+.login-input:-webkit-autofill:focus,
+.login-input:autofill {
+  -webkit-text-fill-color: var(--login-cream);
+  caret-color: var(--login-cream);
+  transition:
+    background-color 600000s 0s,
+    color 600000s 0s !important;
+}
+
+/* ───────── 칠판 스크롤바: 얇은 반투명 분필색, 위아래 화살표 없음 ─────────
+   교실 화면(.classroom-cursor) 안의 모든 스크롤 영역에 적용.
+   크롬·엣지·사파리는 ::-webkit-scrollbar, 파이어폭스는 scrollbar-width.
+   (크롬은 scrollbar-width/color가 있으면 ::-webkit-scrollbar를 무시해서 화살표가 되살아나므로 파이어폭스에만 건다) */
+.classroom-cursor ::-webkit-scrollbar,
+.classroom-cursor::-webkit-scrollbar,
+.chalk-scroll::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+  background: transparent;
+}
+.classroom-cursor ::-webkit-scrollbar-track,
+.chalk-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+.classroom-cursor ::-webkit-scrollbar-thumb,
+.chalk-scroll::-webkit-scrollbar-thumb {
+  background: rgba(244, 241, 230, 0.35);
+  border-radius: 9999px;
+}
+.classroom-cursor ::-webkit-scrollbar-thumb:hover,
+.chalk-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgba(244, 241, 230, 0.55);
+}
+.classroom-cursor ::-webkit-scrollbar-button,
+.classroom-cursor ::-webkit-scrollbar-button:single-button,
+.classroom-cursor ::-webkit-scrollbar-button:start:decrement,
+.classroom-cursor ::-webkit-scrollbar-button:end:increment,
+.chalk-scroll::-webkit-scrollbar-button {
+  display: none;
+  width: 0;
+  height: 0;
+}
+.classroom-cursor ::-webkit-scrollbar-corner,
+.chalk-scroll::-webkit-scrollbar-corner {
+  background: transparent;
+}
+@supports not selector(::-webkit-scrollbar) {
+  .classroom-cursor,
+  .classroom-cursor *,
+  .chalk-scroll {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(244, 241, 230, 0.35) transparent;
+  }
+}
+/* 교실 화면에서는 페이지 자체 스크롤바(폰)도 같은 모양으로 */
+html:has(.classroom-cursor)::-webkit-scrollbar { width: 6px; background: transparent; }
+html:has(.classroom-cursor)::-webkit-scrollbar-thumb { background: rgba(244, 241, 230, 0.35); border-radius: 9999px; }
+html:has(.classroom-cursor)::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
+
+/* ───────── 교실 화면 분필 커서 (끝점 2,2). 이미지를 못 읽으면 기본 커서(auto) ───────── */
+.classroom-cursor,
+.classroom-cursor :is(*, a, button, label, summary) {
+  cursor: url("/sprites/ui/chalk-cursor.png") 2 2, auto;
+}
+/* 입력칸·글 입력 영역 안에서는 기본 text 커서 */
+.classroom-cursor :is(input:not([type="button"], [type="submit"], [type="checkbox"], [type="radio"]), textarea, [contenteditable="true"]) {
+  cursor: text;
+}
+
+/* ───────── 칠판 글꼴: Gaegu (한글 포함, @fontsource). 입력칸 안 글씨는 기존 글꼴 ───────── */
+.chalk-font {
+  font-family: "Gaegu", var(--default-font-family, ui-sans-serif, system-ui, sans-serif);
+  letter-spacing: normal;
+}
+.chalk-font :is(input, textarea, select) {
+  font-family: var(--default-font-family, ui-sans-serif, system-ui, sans-serif);
+}
+
+/* ───────── 분필선 테두리 ─────────
+   테두리만 ::before 에 그려서 SVG 필터(#chalk-rough, ClassroomBoard에 한 번 정의)를 적용한다.
+   글씨는 필터를 거치지 않아 선명하게 유지됨. 금색은 .chalk-border-gold 를 함께 붙임 */
+.chalk-border {
+  position: relative;
+  --chalk-line: rgba(244, 241, 230, 0.75);
+}
+.chalk-border-gold {
+  --chalk-line: rgba(243, 215, 154, 0.95);
+}
+.chalk-border::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 1.5px solid var(--chalk-line);
+  border-radius: inherit;
+  box-shadow: 0 0 3px var(--chalk-line);
+  filter: url(#chalk-rough);
+  pointer-events: none;
+}
+
+/* ───────── 칠판 글씨 키우기(×1.35) + 굵게(700) ─────────
+   Tailwind 글자 크기 변수를 칠판 화면 안에서만 1.35배로 덮어씀. 입력칸 안 글씨만 보통 굵기 */
+.chalk-font {
+  --text-xs: calc(0.75rem * 1.35);
+  --text-sm: calc(0.875rem * 1.35);
+  --text-base: calc(1rem * 1.35);
+  --text-lg: calc(1.125rem * 1.35);
+  --text-xl: calc(1.25rem * 1.35);
+  --text-2xl: calc(1.5rem * 1.35);
+  --text-3xl: calc(1.875rem * 1.35);
+  --text-4xl: calc(2.25rem * 1.35);
+  font-size: calc(1rem * 1.35);
+  font-weight: 700;
+}
+.chalk-font :is(*, button, label, span, p, h1, h2) {
+  font-weight: 700;
+}
+.chalk-font :is(input, textarea, select) {
+  font-weight: 400;
+}
+
+/* ───────── 분필 질감 (칠판 큰 제목·금색 밑줄 전용) ─────────
+   노이즈 SVG를 mask-image로 씌워 글자가 분필 가루처럼 군데군데 살짝 비어 보임 (약 80% 채움).
+   더 비게 하려면 feColorMatrix 마지막 값 4.6을 낮추고, 덜 비게 하려면 높임. */
+.chalk-texture {
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' seed='7'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -6 4.6'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' seed='7'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -6 4.6'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+  -webkit-mask-size: 160px 160px;
+  mask-size: 160px 160px;
+  -webkit-mask-repeat: repeat;
+  mask-repeat: repeat;
+}
+/* 큰 제목 전용: 옅은 흰 번짐 + 가장자리 살짝 거칠게(약한 필터) */
+.chalk-title {
+  text-shadow: 0 0 2px rgba(255, 255, 255, 0.35);
+  filter: url(#chalk-rough-soft);
+}
+
+/* ───────── 정보 줄(프로젝트 주제·한 줄 설명·작성자·학과): Gowun Dodum ─────────
+   400 하나뿐이라 굵기는 글자 외곽선을 아주 살짝 줘서 표현(.chalk-info-strong) */
+.chalk-font .chalk-info {
+  font-family: "Gowun Dodum", var(--default-font-family, ui-sans-serif, system-ui, sans-serif);
+  font-weight: 400;
+}
+.chalk-font .chalk-info-strong {
+  -webkit-text-stroke: 0.5px currentColor;
+}
+
+/* ───────── 글꼴 정리: 기본은 Gowun Dodum, 손글씨(Gaegu)는 .chalk-hand 에만 ─────────
+   Gaegu는 글자가 작아서 ×1.35, Dodum은 원래 커서 ×1.2로 눈에 보이는 크기를 비슷하게 맞춤 */
+.chalk-font {
+  font-family: "Gowun Dodum", var(--default-font-family, ui-sans-serif, system-ui, sans-serif);
+  --text-xs: calc(0.75rem * 1.2);
+  --text-sm: calc(0.875rem * 1.2);
+  --text-base: calc(1rem * 1.2);
+  --text-lg: calc(1.125rem * 1.2);
+  --text-xl: calc(1.25rem * 1.2);
+  --text-2xl: calc(1.5rem * 1.2);
+  --text-3xl: calc(1.875rem * 1.2);
+  --text-4xl: calc(2.25rem * 1.2);
+  font-size: calc(1rem * 1.2);
+  font-weight: 400;
+}
+.chalk-font :is(*, button, label, span, p, h1, h2) {
+  font-weight: 400;
+}
+.chalk-font .chalk-hand {
+  font-family: "Gaegu", var(--default-font-family, ui-sans-serif, system-ui, sans-serif);
+  font-weight: 700;
+  --text-xs: calc(0.75rem * 1.35);
+  --text-sm: calc(0.875rem * 1.35);
+  --text-base: calc(1rem * 1.35);
+  --text-lg: calc(1.125rem * 1.35);
+  --text-xl: calc(1.25rem * 1.35);
+  --text-2xl: calc(1.5rem * 1.35);
+  --text-3xl: calc(1.875rem * 1.35);
+  --text-4xl: calc(2.25rem * 1.35);
+}
+
+/* ───────── 분필로 문질러 칠한 배경 (태그·"모집 확정" 버튼) ─────────
+   배경만 ::before 에 그려 노이즈 마스크(약 80% 채움)와 약한 거친 가장자리 필터를 적용.
+   글씨는 본체에 그대로 있어 마스크·필터를 거치지 않는다. 색은 --chalk-fill 로 지정 */
+:root {
+  --chalk-noise: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='90' height='90'%3E%3Cfilter id='n' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.8' numOctaves='2' seed='3'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -6 5.4'/%3E%3C/filter%3E%3Crect width='90' height='90' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+.chalk-fill {
+  position: relative;
+  isolation: isolate;
+}
+.chalk-fill::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: var(--chalk-fill);
+  -webkit-mask-image: var(--chalk-noise);
+  mask-image: var(--chalk-noise);
+  -webkit-mask-size: 90px 90px;
+  mask-size: 90px 90px;
+  filter: url(#chalk-rough-faint);
+  pointer-events: none;
+}
+
+/* ───────── 광장 위치 핀: 위아래로 천천히 통통 (움직임 줄이기 설정이면 멈춤) ───────── */
+@keyframes plaza-pin-bob {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-0.35em);
+  }
+}
+.plaza-pin-bob {
+  animation: plaza-pin-bob 2.4s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .plaza-pin-bob {
+    animation: none;
+  }
+}
+
+/* ───────── 빈 벤치 자리 표시: 연한 크림색 점선 타원 (투명도 0.5, 선 2px) ─────────
+   Tailwind 임의값 대신 일반 CSS로 둬서 어떤 환경에서도 항상 그려지게 함. 호버·포커스는 부모 버튼(.group) 기준 */
+/* 클릭 영역 = 보이는 빛과 같은 크기 (이웃 벤치와 겹쳐 잘못 눌리지 않게). 빛은 벤치 다리 쪽 바닥이라 버튼 전체를 0.5em 아래로 (PlazaScene) */
+.plaza-seat-hit {
+  position: relative;
+  display: block;
+  width: 3.3cqw;
+  height: 1.15cqw;
+  min-width: 30px;
+  min-height: 14px;
+}
+/* 빈 벤치 자리 표시: 테두리 없는 부드러운 금빛 (가운데 밝고 가장자리로 투명). 크기는 벤치 바로 밑.
+   평소 투명도 0.35~0.55를 3초 주기로 숨 쉬듯 오가고, 호버·포커스 때 0.8. 움직임 줄이기 설정이면 고정 0.45 */
+.plaza-seat-spot {
+  position: absolute;
+  inset: 0;
+  box-sizing: border-box;
+  border-radius: 50%;
+  background: radial-gradient(
+    closest-side,
+    rgba(255, 224, 140, 1) 0%,
+    rgba(255, 214, 120, 0.8) 50%,
+    rgba(255, 214, 120, 0) 100%
+  );
+  mix-blend-mode: screen;
+  opacity: 0.35;
+  animation: plaza-seat-breathe 3s ease-in-out infinite;
+  transition: opacity 0.2s;
+}
+@keyframes plaza-seat-breathe {
+  0%,
+  100% {
+    opacity: 0.35;
+  }
+  50% {
+    opacity: 0.55;
+  }
+}
+.group:hover .plaza-seat-spot,
+.group:focus-visible .plaza-seat-spot {
+  animation: none;
+  opacity: 0.8;
+}
+@media (prefers-reduced-motion: reduce) {
+  .plaza-seat-spot {
+    animation: none;
+    opacity: 0.45;
+  }
+}
+
+/* ───────── 위치 핀 색: 속은 반투명 어둡게(+살짝 흐림), 테두리·가운데 점만 금색 ───────── */
+.plaza-pin {
+  filter: drop-shadow(0 0 3px rgba(243, 215, 154, 0.3));
+  transition: filter 0.2s;
+}
+.plaza-pin-blur {
+  backdrop-filter: blur(2px);
+  -webkit-backdrop-filter: blur(2px);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 32'%3E%3Cpath d='M12 30.5C12 30.5 2.2 19.3 2.2 11.5a9.8 9.8 0 0 1 19.6 0C21.8 19.3 12 30.5 12 30.5z'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 32'%3E%3Cpath d='M12 30.5C12 30.5 2.2 19.3 2.2 11.5a9.8 9.8 0 0 1 19.6 0C21.8 19.3 12 30.5 12 30.5z'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+}
+.plaza-pin-ring {
+  stroke: #f3d79a;
+  transition: stroke 0.2s;
+}
+.plaza-pin-dot {
+  fill: #f3d79a;
+  transition: fill 0.2s;
+}
+.group:hover .plaza-pin,
+.group:focus-visible .plaza-pin {
+  filter: drop-shadow(0 0 5px rgba(243, 215, 154, 0.55));
+}
+.group:hover .plaza-pin-ring,
+.group:focus-visible .plaza-pin-ring {
+  stroke: #fff3d6;
+}
+.group:hover .plaza-pin-dot,
+.group:focus-visible .plaza-pin-dot {
+  fill: #fff3d6;
+}
+
+/* ───────── 광장 안내 토스트: 배경·테두리 없이 글씨만 (은은한 어두운 그림자), 0.2초 페이드 ─────────
+   표시 시간(--note-ms)은 page.tsx의 TOAST_MS와 같은 값. 시간 끝 0.2초 동안 사라지는 연출만 CSS로 */
+.plaza-note {
+  text-shadow:
+    0 1px 3px rgba(0, 0, 0, 0.7),
+    0 0 8px rgba(0, 0, 0, 0.45);
+  animation: plaza-note-life var(--note-ms, 2500ms) linear both;
+}
+@keyframes plaza-note-life {
+  0% {
+    opacity: 0;
+  }
+  /* 0.2초 페이드 인 */
+  8% {
+    opacity: 1;
+  }
+  /* 끝나기 0.2초 전부터 페이드 아웃 */
+  92% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .plaza-note {
+    animation: none;
+  }
+}
