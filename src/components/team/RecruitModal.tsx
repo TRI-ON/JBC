@@ -111,7 +111,7 @@ export default function RecruitModal({
               maxLength={40}
               value={teamName}
               onChange={(e) => setTeamName(e.target.value)}
-              placeholder="예: 모닥불 해커톤팀"
+              placeholder="예: TRI:ON"
               className={`mt-1 ${CHALK_INPUT}`}
             />
           </div>
@@ -126,7 +126,7 @@ export default function RecruitModal({
               maxLength={80}
               value={projectTitle}
               onChange={(e) => setProjectTitle(e.target.value)}
-              placeholder="예: 캠퍼스 광장 실시간 스터디 앱"
+              placeholder="예: 교내 해커톤"
               className={`mt-1 ${CHALK_INPUT}`}
             />
           </div>
