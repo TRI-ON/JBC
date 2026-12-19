@@ -77,7 +77,9 @@ async function TeamRoomContent({ params }: TeamRoomPageProps) {
                     </p>
                   )}
                 </div>
-                <span className={CHALK_BADGE}>{m.role}</span>
+                <span className={CHALK_BADGE}>
+                  {m.role === "owner" ? "팀장" : m.role === "member" ? "팀원" : m.role}
+                </span>
               </li>
             ))}
           </ul>

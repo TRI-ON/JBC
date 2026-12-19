@@ -34,7 +34,7 @@ export default function TeamChatPanel({
   const [messages, setMessages] = useState<TeamMessage[]>(initialMessages);
   const [content, setContent] = useState("");
   const [sending, setSending] = useState(false);
-  const bottomRef = useRef<HTMLDivElement | null>(null);
+  const listRef = useRef<HTMLDivElement | null>(null);
   const channelRef = useRef<RealtimeChannel | null>(null);
 
   useEffect(() => {
@@ -65,7 +65,9 @@ export default function TeamChatPanel({
   }, [roomId, supabase]);
 
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: "smooth" });
+    // scrollIntoView는 바깥(고정된) 칠판 화면까지 밀어 올리므로, 채팅 목록 안에서만 스크롤
+    const el = listRef.current;
+    if (el) el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
   }, [messages.length]);
 
   async function handleSend(e: React.FormEvent) {
@@ -113,7 +115,7 @@ export default function TeamChatPanel({
     <div
       className={`${CHALK_CARD} flex h-[60dvh] min-h-0 flex-col lg:h-full ${CHALK_TEXT}`}
     >
-      <div className="flex-1 chalk-scroll space-y-3 overflow-y-auto overscroll-contain p-4">
+      <div ref={listRef} className="flex-1 chalk-scroll space-y-3 overflow-y-auto overscroll-contain p-4">
         {messages.length === 0 ? (
           <p className={`text-center text-sm lg:text-base ${CHALK_TEXT_DIM}`}>
             아직 메시지가 없습니다. 첫 메시지를 남겨보세요!
@@ -128,7 +130,7 @@ export default function TeamChatPanel({
               >
                 <span className={`mb-0.5 text-xs lg:text-sm ${CHALK_TEXT_DIM}`}>
                   {msg.sender_department
-                    ? `${msg.sender_department} ${msg.sender_nickname ?? ""}`
+                    ? `${msg.sender_nickname ?? ""} · ${msg.sender_department}`
                     : msg.sender_nickname ?? "팀원"}
                 </span>
                 <div
@@ -144,7 +146,6 @@ export default function TeamChatPanel({
             );
           })
         )}
-        <div ref={bottomRef} />
       </div>
 
       <form
