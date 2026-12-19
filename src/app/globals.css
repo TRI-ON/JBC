@@ -301,3 +301,13 @@ html:has(.classroom-cursor)::-webkit-scrollbar-button { display: none; width: 0;
   text-shadow: 0 0 2px rgba(255, 255, 255, 0.35);
   filter: url(#chalk-rough-soft);
 }
+
+/* ───────── 정보 줄(프로젝트 주제·한 줄 설명·작성자·학과): Gowun Dodum ─────────
+   400 하나뿐이라 굵기는 글자 외곽선을 아주 살짝 줘서 표현(.chalk-info-strong) */
+.chalk-font .chalk-info {
+  font-family: "Gowun Dodum", var(--default-font-family, ui-sans-serif, system-ui, sans-serif);
+  font-weight: 400;
+}
+.chalk-font .chalk-info-strong {
+  -webkit-text-stroke: 0.5px currentColor;
+}

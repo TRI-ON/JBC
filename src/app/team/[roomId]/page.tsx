@@ -72,7 +72,7 @@ async function TeamRoomContent({ params }: TeamRoomPageProps) {
                 <div className="min-w-0">
                   <p className="truncate font-medium">{m.nickname ?? "익명"}</p>
                   {m.department && (
-                    <p className={`truncate text-xs lg:text-sm ${CHALK_TEXT_DIM}`}>
+                    <p className={`chalk-info truncate text-xs lg:text-sm ${CHALK_TEXT_DIM}`}>
                       {m.department}
                     </p>
                   )}

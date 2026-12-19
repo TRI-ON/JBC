@@ -196,15 +196,15 @@ export default function RecruitBoard({ currentUserId }: RecruitBoardProps) {
                       {STATUS_LABEL[post.status] ?? post.status}
                     </span>
                   </div>
-                  <p className="mt-1 text-sm lg:text-base">
+                  <p className="chalk-info chalk-info-strong mt-1 text-sm lg:text-base">
                     {post.project_title}
                   </p>
                   {post.summary && (
-                    <p className={`mt-0.5 truncate text-xs lg:text-sm ${CHALK_TEXT_DIM}`}>
+                    <p className={`chalk-info mt-0.5 truncate text-xs lg:text-sm ${CHALK_TEXT_DIM}`}>
                       {post.summary}
                     </p>
                   )}
-                  <p className={`mt-0.5 text-xs lg:text-sm ${CHALK_TEXT_DIM}`}>
+                  <p className={`chalk-info mt-0.5 text-xs lg:text-sm ${CHALK_TEXT_DIM}`}>
                     작성자: {post.author_nickname ?? "익명"}
                     {post.author_department ? ` · ${post.author_department}` : ""}
                   </p>

@@ -4,6 +4,8 @@ import "@fontsource/gaegu/latin-400.css";
 import "@fontsource/gaegu/latin-700.css";
 import "@fontsource/gaegu/korean-400.css";
 import "@fontsource/gaegu/korean-700.css";
+import "@fontsource/gowun-dodum/latin-400.css";
+import "@fontsource/gowun-dodum/korean-400.css";
 import {
   CLASSROOM_ASPECT_RATIO,
   CLASSROOM_BACKGROUND,
