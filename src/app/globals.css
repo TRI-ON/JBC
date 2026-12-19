@@ -1,5 +1,8 @@
 @import "tailwindcss";
 
+/* 넓고(lg, 1024px 이상) 높은(1000px 이상) 화면: 로그인 화면에서 입력창·글자 등을 한 단계 키울 때만 씀 */
+@custom-variant lg-tall (@media (width >= 64rem) and (height >= 1000px));
+
 /* ───────── 광장 응원 애니메이션 (시간은 constants/plaza.ts에서 CSS 변수로 전달) ───────── */
 
 @keyframes plaza-toast-in {
@@ -147,4 +150,26 @@
   .plaza-steam {
     animation: none;
   }
+}
+
+/* ───────── 로그인 화면 (나머지 값은 constants/login.ts) ───────── */
+
+:root {
+  /* 크림·금색 톤: 그라데이션 시작색, 입력 글자색 */
+  --login-cream: #fff3d6;
+  --login-gold: #f3d79a;
+  --login-gold-deep: #d9ac5c;
+}
+
+/* 크롬 자동완성이 입력창을 하늘색·흰 바탕으로 덮지 않게:
+   배경 변화를 아주 긴 transition으로 미뤄 원래 반투명 배경을 유지하고, 글자색은 크림으로 고정 */
+.login-input:-webkit-autofill,
+.login-input:-webkit-autofill:hover,
+.login-input:-webkit-autofill:focus,
+.login-input:autofill {
+  -webkit-text-fill-color: var(--login-cream);
+  caret-color: var(--login-cream);
+  transition:
+    background-color 600000s 0s,
+    color 600000s 0s !important;
 }
