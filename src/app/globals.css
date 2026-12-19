@@ -413,3 +413,35 @@ html:has(.classroom-cursor)::-webkit-scrollbar-button { display: none; width: 0;
   background-color: rgba(255, 243, 214, 0.1);
   box-shadow: 0 0 14px 3px rgba(255, 243, 214, 0.45);
 }
+
+/* ───────── 위치 핀 색: 속은 반투명 어둡게(+살짝 흐림), 테두리·가운데 점만 금색 ───────── */
+.plaza-pin {
+  filter: drop-shadow(0 0 3px rgba(243, 215, 154, 0.3));
+  transition: filter 0.2s;
+}
+.plaza-pin-blur {
+  backdrop-filter: blur(2px);
+  -webkit-backdrop-filter: blur(2px);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 32'%3E%3Cpath d='M12 30.5C12 30.5 2.2 19.3 2.2 11.5a9.8 9.8 0 0 1 19.6 0C21.8 19.3 12 30.5 12 30.5z'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 32'%3E%3Cpath d='M12 30.5C12 30.5 2.2 19.3 2.2 11.5a9.8 9.8 0 0 1 19.6 0C21.8 19.3 12 30.5 12 30.5z'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+}
+.plaza-pin-ring {
+  stroke: #f3d79a;
+  transition: stroke 0.2s;
+}
+.plaza-pin-dot {
+  fill: #f3d79a;
+  transition: fill 0.2s;
+}
+.group:hover .plaza-pin,
+.group:focus-visible .plaza-pin {
+  filter: drop-shadow(0 0 5px rgba(243, 215, 154, 0.55));
+}
+.group:hover .plaza-pin-ring,
+.group:focus-visible .plaza-pin-ring {
+  stroke: #fff3d6;
+}
+.group:hover .plaza-pin-dot,
+.group:focus-visible .plaza-pin-dot {
+  fill: #fff3d6;
+}

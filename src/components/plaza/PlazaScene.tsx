@@ -315,26 +315,25 @@ export default function PlazaScene({
               {/* 발밑 금빛 타원 그림자 (핀이 튀어도 제자리) */}
               <span
                 aria-hidden
-                className="absolute bottom-0 left-1/2 h-[0.5em] w-[1.6em] -translate-x-1/2 translate-y-1/2 rounded-[50%] bg-[#d9ac5c]/55 blur-[1.5px]"
+                className="absolute bottom-0 left-1/2 h-[0.5em] w-[1.6em] -translate-x-1/2 translate-y-1/2 rounded-[50%] bg-[#d9ac5c]/30 blur-[2px]"
               />
-              {/* 물방울 핀 (위아래로 천천히 통통) */}
-              <svg
-                aria-hidden
-                viewBox="0 0 24 32"
-                className="plaza-pin-bob relative block h-[1.7em] w-[1.3em] overflow-visible transition duration-200 [filter:drop-shadow(0_0_4px_rgba(217,172,92,0.7))] group-hover:[filter:drop-shadow(0_0_7px_rgba(243,215,154,0.95))] group-focus-visible:[filter:drop-shadow(0_0_7px_rgba(243,215,154,0.95))]"
-              >
-                <defs>
-                  <linearGradient id="plaza-pin-grad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0" stopColor="#fff3d6" />
-                    <stop offset="0.75" stopColor="#d9ac5c" />
-                  </linearGradient>
-                </defs>
-                <path
-                  d="M12 31C12 31 2 19.5 2 11.5a10 10 0 0 1 20 0C22 19.5 12 31 12 31z"
-                  fill="url(#plaza-pin-grad)"
-                />
-                <circle cx="12" cy="11.5" r="3.6" fill="#2a1d0c" />
-              </svg>
+              {/* 물방울 핀 (위아래로 천천히 통통): 속은 반투명 어둡게+살짝 흐림, 테두리·가운데 점만 금색 */}
+              <span className="plaza-pin-bob plaza-pin relative block h-[1.7em] w-[1.3em]">
+                <span aria-hidden className="plaza-pin-blur absolute inset-0" />
+                <svg
+                  aria-hidden
+                  viewBox="0 0 24 32"
+                  className="absolute inset-0 h-full w-full overflow-visible"
+                >
+                  <path
+                    className="plaza-pin-ring"
+                    d="M12 30.5C12 30.5 2.2 19.3 2.2 11.5a9.8 9.8 0 0 1 19.6 0C21.8 19.3 12 30.5 12 30.5z"
+                    fill="rgba(20,16,30,0.45)"
+                    strokeWidth="1.8"
+                  />
+                  <circle className="plaza-pin-dot" cx="12" cy="11.5" r="3.4" />
+                </svg>
+              </span>
             </button>
           )}
           {users.map((user) => {
