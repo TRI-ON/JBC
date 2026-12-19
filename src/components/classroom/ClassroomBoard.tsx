@@ -1,4 +1,5 @@
 import type { CSSProperties, ReactNode } from "react";
+import Link from "next/link";
 import {
   CLASSROOM_ASPECT_RATIO,
   CLASSROOM_BACKGROUND,
@@ -9,77 +10,87 @@ interface ClassroomBoardProps {
   children: ReactNode;
   /** 뒤로가기 버튼 문구. 예: "‹ 광장으로" */
   backLabel?: string;
+  /** 뒤로가기 이동 주소 (서버 컴포넌트에서도 사용 가능) */
+  backHref?: string;
+  /** 뒤로가기 클릭 처리 (backHref가 없을 때) */
   onBack?: () => void;
 }
+
+const BACK_BUTTON_CLASS =
+  "inline-block rounded-md bg-black/35 px-3 py-1.5 text-sm font-medium text-[#f4f1e6] backdrop-blur-sm transition hover:bg-black/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f4f1e6] lg:text-base";
 
 /**
  * 교실 칠판 틀.
  * - lg 이상: 교실 이미지를 화면에 꽉 채우고(cover), 칠판 영역에 children 배치
- * - lg 미만: 배경 없이 칠판색 카드 + 나무 테두리
+ * - lg 미만: 흐린 교실 사진 위에 칠판색 카드 + 얇고 진한 나무 테두리
+ *
+ * children은 한 번만 렌더링한다(실시간 구독 등이 두 번 생기지 않게).
+ * 폰/큰 화면 차이는 CSS(lg:)로만 바꾼다.
  */
 export default function ClassroomBoard({
   children,
   backLabel,
+  backHref,
   onBack,
 }: ClassroomBoardProps) {
-  const showBack = Boolean(backLabel && onBack);
-
   // 이미지와 같은 비율의 박스를 화면을 덮도록(cover) 키운 뒤, 그 안에서 % 로 칠판을 놓는다.
   // 이렇게 하면 화면 비율이 달라도 칠판이 이미지 속 위치에서 어긋나지 않는다.
-  const stageStyle: CSSProperties = {
-    width: `max(100cqw, calc(100cqh * ${CLASSROOM_ASPECT_RATIO}))`,
-    aspectRatio: `${CLASSROOM_BACKGROUND.width} / ${CLASSROOM_BACKGROUND.height}`,
-  };
-  const boardStyle: CSSProperties = {
-    left: `${CLASSROOM_BOARD_AREA.left}%`,
-    top: `${CLASSROOM_BOARD_AREA.top}%`,
-    width: `${CLASSROOM_BOARD_AREA.width}%`,
-    height: `${CLASSROOM_BOARD_AREA.height}%`,
-  };
+  const layoutVars = {
+    "--stage-w": `max(100cqw, calc(100cqh * ${CLASSROOM_ASPECT_RATIO}))`,
+    "--stage-ratio": `${CLASSROOM_BACKGROUND.width} / ${CLASSROOM_BACKGROUND.height}`,
+    "--board-left": `${CLASSROOM_BOARD_AREA.left}%`,
+    "--board-top": `${CLASSROOM_BOARD_AREA.top}%`,
+    "--board-w": `${CLASSROOM_BOARD_AREA.width}%`,
+    "--board-h": `${CLASSROOM_BOARD_AREA.height}%`,
+  } as CSSProperties;
 
-  const backButton = showBack ? (
-    <button
-      type="button"
-      onClick={onBack}
-      className="rounded-md bg-black/35 px-3 py-1.5 text-sm font-medium text-[#f4f1e6] backdrop-blur-sm transition hover:bg-black/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f4f1e6]"
-    >
-      {backLabel}
-    </button>
-  ) : null;
+  let backButton: ReactNode = null;
+  if (backLabel && backHref) {
+    backButton = (
+      <Link href={backHref} className={BACK_BUTTON_CLASS}>
+        {backLabel}
+      </Link>
+    );
+  } else if (backLabel && onBack) {
+    backButton = (
+      <button type="button" onClick={onBack} className={BACK_BUTTON_CLASS}>
+        {backLabel}
+      </button>
+    );
+  }
 
   return (
-    <>
-      {/* 큰 화면: 교실 배경 + 칠판 영역 */}
-      <div className="@container relative hidden h-dvh w-full overflow-hidden bg-[#0d1512] lg:block [container-type:size]">
-        <div
-          className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2"
-          style={stageStyle}
-        >
-          <img
-            src={CLASSROOM_BACKGROUND.src}
-            alt=""
-            draggable={false}
-            className="absolute inset-0 h-full w-full select-none"
-          />
-          <div
-            className="absolute overflow-y-auto overscroll-contain p-[2%] text-[#f4f1e6] [scrollbar-color:rgba(244,241,230,0.4)_transparent]"
-            style={boardStyle}
-          >
-            {children}
-          </div>
-        </div>
-        {backButton ? (
-          <div className="absolute top-4 left-4 z-10">{backButton}</div>
-        ) : null}
-      </div>
+    <div
+      className="relative min-h-dvh overflow-hidden bg-[#0d1512] lg:h-dvh lg:min-h-0 lg:[container-type:size]"
+      style={layoutVars}
+    >
+      {/* 폰: 뒤에 흐린 교실 사진 */}
+      <img
+        src={CLASSROOM_BACKGROUND.src}
+        alt=""
+        draggable={false}
+        className="pointer-events-none fixed inset-0 h-full w-full scale-110 object-cover opacity-60 blur-md select-none lg:hidden"
+      />
 
-      {/* 폰: 배경 없이 칠판 카드 */}
-      <div className="min-h-dvh bg-[#14231c] p-3 lg:hidden">
-        {backButton ? <div className="mb-3">{backButton}</div> : null}
-        <div className="rounded-xl border-[10px] border-[#8a5a33] bg-[#1f3b2f] p-4 text-[#f4f1e6] shadow-[inset_0_0_0_2px_rgba(0,0,0,0.35),0_4px_14px_rgba(0,0,0,0.5)]">
+      {backButton ? (
+        <div className="relative z-10 px-3 pt-3 lg:absolute lg:top-4 lg:left-4 lg:p-0">
+          {backButton}
+        </div>
+      ) : null}
+
+      {/* 큰 화면: 이미지 비율 박스(cover)를 화면 가운데에 */}
+      <div className="relative p-3 lg:absolute lg:top-1/2 lg:left-1/2 lg:aspect-(--stage-ratio) lg:w-(--stage-w) lg:-translate-x-1/2 lg:-translate-y-1/2 lg:p-0">
+        <img
+          src={CLASSROOM_BACKGROUND.src}
+          alt=""
+          draggable={false}
+          className="absolute inset-0 hidden h-full w-full select-none lg:block"
+        />
+        {/* 칠판: 폰은 칠판색 카드 + 얇고 진한 나무 테두리, 큰 화면은 이미지 속 칠판 영역 (넘치면 칠판 안에서만 스크롤) */}
+        <div className="rounded-lg border-4 border-[#3b2414] bg-[#1f3b2f] p-4 text-sm text-[#f4f1e6] shadow-[inset_0_0_0_1px_rgba(0,0,0,0.4),0_6px_20px_rgba(0,0,0,0.55)] lg:absolute lg:top-(--board-top) lg:left-(--board-left) lg:h-(--board-h) lg:w-(--board-w) lg:overflow-y-auto lg:overscroll-contain lg:rounded-none lg:border-0 lg:bg-transparent lg:p-[1.5%] lg:text-base lg:shadow-none lg:[scrollbar-color:rgba(244,241,230,0.4)_transparent] 2xl:text-lg">
           {children}
         </div>
       </div>
-    </>
+    </div>
   );
 }
