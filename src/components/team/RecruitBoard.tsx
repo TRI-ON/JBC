@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import {
   confirmRecruitAndCreateRoom,
+  deleteRecruitPost,
   fetchRecruitPostsWithMeta,
   joinRecruitPost,
   leaveRecruitPost,
@@ -13,6 +14,7 @@ import type { RecruitPostWithMeta } from "@/types/team";
 import {
   CHALK_BADGE,
   CHALK_BUTTON_FILL,
+  CHALK_BUTTON_DASHED,
   CHALK_BUTTON_GOLD_OUTLINE,
   CHALK_BUTTON_PRIMARY,
   CHALK_BUTTON_SECONDARY,
@@ -28,6 +30,7 @@ import {
   ChalkUnderline,
 } from "@/components/classroom/ChalkDecor";
 import RecruitModal from "./RecruitModal";
+import RecruitDeleteDialog from "./RecruitDeleteDialog";
 
 /** 화면에 보여줄 한국어 상태 이름 (상태 값 자체는 그대로) */
 const STATUS_LABEL: Record<string, string> = {
@@ -47,6 +50,9 @@ export default function RecruitBoard({ currentUserId }: RecruitBoardProps) {
   const [posts, setPosts] = useState<RecruitPostWithMeta[]>([]);
   const [loading, setLoading] = useState(true);
   const [busyPostId, setBusyPostId] = useState<string | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<RecruitPostWithMeta | null>(null);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
   const [modalOpen, setModalOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -111,6 +117,21 @@ export default function RecruitBoard({ currentUserId }: RecruitBoardProps) {
       setError(err instanceof Error ? err.message : "처리에 실패했습니다.");
     } finally {
       setBusyPostId(null);
+    }
+  }
+
+  async function handleDelete() {
+    if (!deleteTarget) return;
+    setDeleting(true);
+    setDeleteError(null);
+    try {
+      await deleteRecruitPost(supabase, deleteTarget.id, currentUserId);
+      setDeleteTarget(null);
+      await loadPosts();
+    } catch {
+      setDeleteError("삭제하지 못했어요. 다시 시도해 주세요.");
+    } finally {
+      setDeleting(false);
     }
   }
 
@@ -211,8 +232,42 @@ export default function RecruitBoard({ currentUserId }: RecruitBoardProps) {
                     {post.author_department ? ` · ${post.author_department}` : ""}
                   </p>
                 </div>
-
-                <div className="flex w-28 shrink-0 items-center justify-center lg:w-36">
+                <div className="flex shrink-0 items-center gap-2">
+                  {isAuthor && (
+                    <button
+                      type="button"
+                      aria-label="모집글 삭제"
+                      onClick={() => {
+                        setDeleteError(null);
+                        setDeleteTarget(post);
+                      }}
+                      className={`${CHALK_BUTTON_DASHED} group relative flex h-9 w-9 shrink-0 items-center justify-center hover:border-[#ffb4a0]/70 hover:text-[#ffb4a0] focus-visible:border-[#ffb4a0]/70 focus-visible:text-[#ffb4a0] lg:h-10 lg:w-10`}
+                    >
+                      <svg
+                        aria-hidden="true"
+                        viewBox="0 0 24 24"
+                        className="h-[18px] w-[18px]"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      >
+                        <path d="M3 6h18" />
+                        <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6" />
+                        <path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+                        <line x1="10" x2="10" y1="11" y2="17" />
+                        <line x1="14" x2="14" y1="11" y2="17" />
+                      </svg>
+                      <span
+                        aria-hidden
+                        className="pointer-events-none absolute bottom-full left-1/2 mb-1 inline-flex h-7 -translate-x-1/2 items-center whitespace-nowrap rounded-lg bg-black/60 px-2.5 text-[13px] font-medium leading-none text-[#ffb4a0] opacity-0 backdrop-blur-sm transition-opacity duration-200 group-hover:opacity-100 group-focus-visible:opacity-100"
+                      >
+                        모집글 삭제
+                      </span>
+                    </button>
+                  )}
+                  <div className="flex w-28 items-center justify-center lg:w-36">
                   {post.status === "confirmed" && post.room_id ? (
                     isJoined ? (
                       <button
@@ -253,12 +308,22 @@ export default function RecruitBoard({ currentUserId }: RecruitBoardProps) {
                       )}
                     </>
                   )}
+                  </div>
                 </div>
               </li>
             );
           })}
         </ul>
       )}
+
+      <RecruitDeleteDialog
+        open={deleteTarget !== null}
+        label={deleteTarget ? `${deleteTarget.team_name} · ${deleteTarget.project_title}` : ""}
+        busy={deleting}
+        error={deleteError}
+        onCancel={() => setDeleteTarget(null)}
+        onConfirm={handleDelete}
+      />
 
       <RecruitModal
         open={modalOpen}
