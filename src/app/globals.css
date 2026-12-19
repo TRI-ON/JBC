@@ -392,26 +392,38 @@ html:has(.classroom-cursor)::-webkit-scrollbar-button { display: none; width: 0;
 
 /* ───────── 빈 벤치 자리 표시: 연한 크림색 점선 타원 (투명도 0.5, 선 2px) ─────────
    Tailwind 임의값 대신 일반 CSS로 둬서 어떤 환경에서도 항상 그려지게 함. 호버·포커스는 부모 버튼(.group) 기준 */
-.plaza-seat-spot {
+/* 클릭 영역: 넉넉한 투명 박스. 보이는 점선(.plaza-seat-spot)은 그 안에서 벤치 다리 쪽 바닥에 작게 */
+.plaza-seat-hit {
+  position: relative;
   display: block;
-  box-sizing: border-box;
   width: 7.2em;
   height: 2.6em;
   min-width: 56px;
-  min-height: 20px;
-  border: 2px dashed rgba(255, 243, 214, 0.5);
+  min-height: 36px;
+}
+/* 가로 = 벤치 길이 약 1.1배(광장 폭의 3.3%), 세로 = 그 35%. 선 1.5px, 평소 투명도 0.4 */
+.plaza-seat-spot {
+  position: absolute;
+  left: 50%;
+  top: calc(50% + 0.5em);
+  box-sizing: border-box;
+  width: 3.3cqw;
+  height: 1.15cqw;
+  min-width: 30px;
+  min-height: 10px;
+  transform: translate(-50%, -50%);
+  border: 1.5px dashed rgba(255, 243, 214, 0.4);
   border-radius: 50%;
-  box-shadow: 0 0 5px rgba(255, 243, 214, 0.25), inset 0 0 0 1px rgba(0, 0, 0, 0.12);
   transition:
     border-color 0.2s,
     background-color 0.2s,
     box-shadow 0.2s;
 }
-.group:hover > .plaza-seat-spot,
-.group:focus-visible > .plaza-seat-spot {
-  border-color: rgba(255, 243, 214, 1);
-  background-color: rgba(255, 243, 214, 0.1);
-  box-shadow: 0 0 14px 3px rgba(255, 243, 214, 0.45);
+.group:hover .plaza-seat-spot,
+.group:focus-visible .plaza-seat-spot {
+  border-color: rgba(255, 243, 214, 0.85);
+  background-color: rgba(255, 243, 214, 0.08);
+  box-shadow: 0 0 8px 1px rgba(255, 243, 214, 0.35);
 }
 
 /* ───────── 위치 핀 색: 속은 반투명 어둡게(+살짝 흐림), 테두리·가운데 점만 금색 ───────── */

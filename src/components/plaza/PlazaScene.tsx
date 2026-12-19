@@ -30,6 +30,8 @@ import {
 import { SEATS, type Seat } from "@/constants/seats";
 import type { PlazaChat } from "@/hooks/usePlazaPresence";
 import type { PlazaCheer, PlazaStatus, PlazaUser } from "@/types/plaza";
+import { CORNER_BUTTON } from "@/constants/ui";
+import { RecruitLabel } from "./PlazaTopBar";
 import PlazaCharacter from "./PlazaCharacter";
 import PlazaCheerToast from "./PlazaCheerToast";
 import { useCheerToast } from "./useCheerToast";
@@ -275,10 +277,10 @@ export default function PlazaScene({
                     zIndex: Math.round(bench.y * 20) - 2,
                   }}
                 >
-                  <span
-                    aria-hidden
-                    className="plaza-seat-spot"
-                  />
+                  {/* 클릭 영역은 넉넉하게(투명), 눈에 보이는 점선은 벤치 밑에 맞게 작게 */}
+                  <span aria-hidden className="plaza-seat-hit">
+                    <span className="plaza-seat-spot" />
+                  </span>
                   <span
                     aria-hidden
                     className="pointer-events-none absolute bottom-full left-1/2 -translate-x-1/2 whitespace-nowrap rounded-md bg-black/55 px-[0.6em] py-[0.15em] font-medium text-[#fff3d6] opacity-0 backdrop-blur-sm transition-opacity duration-200 group-hover:opacity-100 group-focus-visible:opacity-100"
@@ -308,9 +310,9 @@ export default function PlazaScene({
               {/* 호버·포커스 때 위에 뜨는 안내 */}
               <span
                 aria-hidden
-                className="pointer-events-none absolute bottom-full left-1/2 mb-[0.5em] -translate-x-1/2 whitespace-nowrap rounded-lg bg-black/45 px-[0.9em] py-[0.45em] text-[1.15em] font-medium text-[#f4f1e6] opacity-0 backdrop-blur-sm transition-opacity duration-200 group-hover:opacity-100 group-focus-visible:opacity-100"
+                className={`${CORNER_BUTTON} pointer-events-none absolute bottom-full left-1/2 mb-[0.5em] -translate-x-1/2 opacity-0 transition-opacity duration-200 group-hover:opacity-100 group-focus-visible:opacity-100`}
               >
-                팀원 모집 ›
+                <RecruitLabel />
               </span>
               {/* 발밑 금빛 타원 그림자 (핀이 튀어도 제자리) */}
               <span

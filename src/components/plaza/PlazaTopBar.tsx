@@ -56,24 +56,7 @@ export default function PlazaTopBar({
           onClick={onRecruit}
           className={`${CORNER_BUTTON} border border-transparent hover:border-[#f3d79a]/40 hover:shadow-[0_0_12px_rgba(243,215,154,0.25)]`}
         >
-          <svg
-            aria-hidden="true"
-            viewBox="0 0 24 24"
-            className="h-[18px] w-[18px] lg:h-5 lg:w-5"
-            fill="none"
-            stroke={CORNER_GOLD}
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          >
-            <circle cx="9" cy="8" r="3.5" />
-            <path d="M2.5 20c.6-3.8 3.2-6 6.5-6s5.9 2.2 6.5 6" />
-            <path d="M17 5.5a3.2 3.2 0 0 1 0 6M18.5 14.4c1.8.6 3 2.4 3.3 5.1" />
-          </svg>
-          <span>팀원 모집</span>
-          <span aria-hidden className="-ml-0.5 text-[17px] opacity-80">
-            ›
-          </span>
+          <RecruitLabel />
         </button>
       </div>
 
@@ -82,6 +65,32 @@ export default function PlazaTopBar({
           {right}
         </div>
       ) : null}
+    </>
+  );
+}
+
+/** "팀원 모집 ›" 글씨 묶음 (금색 사람 아이콘 + 글씨 + ›). 왼쪽 위 버튼과 광장 핀 안내가 같이 씀 */
+export function RecruitLabel() {
+  return (
+    <>
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 24 24"
+        className="h-[18px] w-[18px] lg:h-5 lg:w-5"
+        fill="none"
+        stroke={CORNER_GOLD}
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      >
+        <circle cx="9" cy="8" r="3.5" />
+        <path d="M2.5 20c.6-3.8 3.2-6 6.5-6s5.9 2.2 6.5 6" />
+        <path d="M17 5.5a3.2 3.2 0 0 1 0 6M18.5 14.4c1.8.6 3 2.4 3.3 5.1" />
+      </svg>
+      <span>팀원 모집</span>
+      <span aria-hidden className="-ml-0.5 text-[17px] opacity-80">
+        ›
+      </span>
     </>
   );
 }
