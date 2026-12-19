@@ -4,7 +4,6 @@ import ClassroomBoard from "@/components/classroom/ClassroomBoard";
 import {
   CHALK_BADGE,
   CHALK_CARD,
-  CHALK_TITLE_FONT,
   CHALK_TEXT_DIM,
 } from "@/constants/classroom";
 import { redirect } from "next/navigation";
@@ -57,9 +56,7 @@ async function TeamRoomContent({ params }: TeamRoomPageProps) {
           <p className="text-xs font-semibold tracking-wide text-(--login-gold) lg:text-sm">
             팀플 방
           </p>
-          <h1
-            className={`${CHALK_TITLE_FONT} mt-0.5 text-[1.5rem] break-words lg:text-[1.8rem] 2xl:text-[2.25rem]`}
-          >
+          <h1 className="mt-0.5 text-xl font-bold break-words lg:text-2xl 2xl:text-3xl">
             {roomTitle}
           </h1>
 

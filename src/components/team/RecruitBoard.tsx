@@ -15,7 +15,6 @@ import {
   CHALK_BUTTON_PRIMARY,
   CHALK_BUTTON_SECONDARY,
   CHALK_CARD,
-  CHALK_TITLE_FONT,
   CHALK_ERROR,
   CHALK_TEXT,
   CHALK_TEXT_DIM,
@@ -125,9 +124,7 @@ export default function RecruitBoard({ currentUserId }: RecruitBoardProps) {
     <section className={CHALK_TEXT}>
       <div className="flex flex-wrap items-end justify-between gap-3 border-b border-dashed border-[#f4f1e6]/30 pb-3">
         <div>
-          <h2
-            className={`${CHALK_TITLE_FONT} text-[1.5rem] tracking-wide lg:text-[1.8rem] 2xl:text-[2.25rem]`}
-          >
+          <h2 className="text-xl font-bold tracking-wide lg:text-2xl 2xl:text-3xl">
             팀원 모집 공지
           </h2>
           <p className={`mt-0.5 text-xs lg:text-sm ${CHALK_TEXT_DIM}`}>
@@ -168,9 +165,7 @@ export default function RecruitBoard({ currentUserId }: RecruitBoardProps) {
               >
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span
-                      className={`${CHALK_TITLE_FONT} text-[1.2rem] lg:text-[1.35rem]`}
-                    >
+                    <span className="text-base font-semibold lg:text-lg">
                       {post.team_name}
                     </span>
                     <span className={CHALK_BADGE}>

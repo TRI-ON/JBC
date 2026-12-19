@@ -174,30 +174,55 @@
     color 600000s 0s !important;
 }
 
-/* ───────── 칠판 안 스크롤바: 얇은 반투명 분필색, 화살표 없음 ───────── */
+/* ───────── 칠판 스크롤바: 얇은 반투명 분필색, 위아래 화살표 없음 ─────────
+   교실 화면(.classroom-cursor) 안의 모든 스크롤 영역에 적용.
+   크롬·엣지·사파리는 ::-webkit-scrollbar, 파이어폭스는 scrollbar-width.
+   (크롬은 scrollbar-width/color가 있으면 ::-webkit-scrollbar를 무시해서 화살표가 되살아나므로 파이어폭스에만 건다) */
+.classroom-cursor ::-webkit-scrollbar,
+.classroom-cursor::-webkit-scrollbar,
+.chalk-scroll::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+  background: transparent;
+}
+.classroom-cursor ::-webkit-scrollbar-track,
+.chalk-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+.classroom-cursor ::-webkit-scrollbar-thumb,
+.chalk-scroll::-webkit-scrollbar-thumb {
+  background: rgba(244, 241, 230, 0.35);
+  border-radius: 9999px;
+}
+.classroom-cursor ::-webkit-scrollbar-thumb:hover,
+.chalk-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgba(244, 241, 230, 0.55);
+}
+.classroom-cursor ::-webkit-scrollbar-button,
+.classroom-cursor ::-webkit-scrollbar-button:single-button,
+.classroom-cursor ::-webkit-scrollbar-button:start:decrement,
+.classroom-cursor ::-webkit-scrollbar-button:end:increment,
+.chalk-scroll::-webkit-scrollbar-button {
+  display: none;
+  width: 0;
+  height: 0;
+}
+.classroom-cursor ::-webkit-scrollbar-corner,
+.chalk-scroll::-webkit-scrollbar-corner {
+  background: transparent;
+}
 @supports not selector(::-webkit-scrollbar) {
+  .classroom-cursor,
+  .classroom-cursor *,
   .chalk-scroll {
     scrollbar-width: thin;
     scrollbar-color: rgba(244, 241, 230, 0.35) transparent;
   }
 }
-.chalk-scroll::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
-}
-.chalk-scroll::-webkit-scrollbar-track {
-  background: transparent;
-}
-.chalk-scroll::-webkit-scrollbar-thumb {
-  background: rgba(244, 241, 230, 0.35);
-  border-radius: 9999px;
-}
-.chalk-scroll::-webkit-scrollbar-thumb:hover {
-  background: rgba(244, 241, 230, 0.55);
-}
-.chalk-scroll::-webkit-scrollbar-button {
-  display: none;
-}
+/* 교실 화면에서는 페이지 자체 스크롤바(폰)도 같은 모양으로 */
+html:has(.classroom-cursor)::-webkit-scrollbar { width: 6px; background: transparent; }
+html:has(.classroom-cursor)::-webkit-scrollbar-thumb { background: rgba(244, 241, 230, 0.35); border-radius: 9999px; }
+html:has(.classroom-cursor)::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
 
 /* ───────── 교실 화면 분필 커서 (끝점 2,2). 이미지를 못 읽으면 기본 커서(auto) ───────── */
 .classroom-cursor,
