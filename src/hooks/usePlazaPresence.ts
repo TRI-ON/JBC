@@ -30,6 +30,17 @@ const INITIAL: PlazaPresenceSnapshot = {
   notice: null,
 };
 
+/**
+ * 탭 ID. crypto.randomUUID는 https·localhost에서만 있어서
+ * 폰에서 http://192.168.x.x 로 열 때를 위해 대체값을 씀
+ */
+function newTabId(): string {
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+    return crypto.randomUUID();
+  }
+  return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}-${Math.random().toString(36).slice(2)}`;
+}
+
 function createSupabaseDeps(): PresenceDeps {
   const supabase = createClient();
   return {
@@ -46,7 +57,7 @@ function createSupabaseDeps(): PresenceDeps {
     setTimeout: (fn, ms) => window.setTimeout(fn, ms),
     clearTimeout: (handle) => window.clearTimeout(handle as number),
     random: () => Math.random(),
-    newTabId: () => crypto.randomUUID(),
+    newTabId,
   };
 }
 
@@ -77,6 +88,20 @@ export function usePlazaPresence(serverId: string, self: PlazaSelf | null) {
       if (controllerRef.current === controller) controllerRef.current = null;
     };
   }, [serverId, userId, nickname, department]);
+
+  // 끊김으로 오류가 난 뒤 네트워크가 돌아오거나 화면으로 돌아오면(폰 백그라운드 복귀 등) 다시 접속
+  useEffect(() => {
+    const wake = () => controllerRef.current?.resume();
+    const onVisibility = () => {
+      if (document.visibilityState === "visible") wake();
+    };
+    window.addEventListener("online", wake);
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      window.removeEventListener("online", wake);
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
+  }, []);
 
   const getController = () => {
     const c = controllerRef.current;

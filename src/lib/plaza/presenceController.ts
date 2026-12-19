@@ -18,7 +18,13 @@ import {
   type PlazaResolution,
 } from "./presence";
 
-export type PlazaConnection = "connecting" | "ready" | "full" | "replaced" | "error";
+export type PlazaConnection =
+  | "connecting"
+  | "ready"
+  | "reconnecting" // 잠깐 끊겨서 자동 재접속 중 (자리·상태 유지)
+  | "full"
+  | "replaced"
+  | "error";
 export type PlazaNoticeKind = "BENCH_TAKEN";
 export interface PlazaNotice {
   kind: PlazaNoticeKind;
@@ -82,12 +88,23 @@ export const RELOCATE_MIN_MS = 80;
 export const RELOCATE_MAX_MS = 400;
 /** 사용자 버튼은 남은 예산이 이 값 이하면 거절 (충돌 정리용으로 남겨 둠) */
 export const USER_ACTION_RESERVE = 2;
+/**
+ * 끊겼을 때 자동 재접속: 시도마다 기다리는 시간(+ 0~500ms 랜덤). 이 횟수를 넘으면 오류 화면.
+ * 한도 초과로 닫힌 경우는 다시 붙으면 반복될 수 있어 재시도하지 않음
+ */
+export const RECONNECT_DELAYS_MS = [1_000, 2_000, 3_000, 3_000] as const;
+const RECONNECT_JITTER_MS = 500;
+/** 이 시간 동안 끊기지 않고 붙어 있으면 재접속 횟수를 다시 0으로 */
+export const RECONNECT_STABLE_MS = 30_000;
+/** 입장/재접속 track을 보낸 뒤 이 시간 안에 내 탭이 목록에 안 보이면 끊긴 것으로 보고 재접속 */
+export const TRACK_WATCHDOG_MS = 10_000;
 
 type Phase =
   | "idle"
   | "subscribing" // 구독 중, 아직 입장 결정 전
   | "waiting" // 정원이 차서 구독만 유지하며 대기
   | "entered" // track 보냄 (내 탭이 목록에 보이면 ready)
+  | "resuming" // 재접속 중: 구독되면 같은 탭 ID·자리·상태로 다시 track
   | "closed"; // replaced / error / stop
 
 export class PlazaPresenceController {
@@ -107,6 +124,11 @@ export class PlazaPresenceController {
   private entryTimer: unknown = null;
   private relocateTimer: unknown = null;
   private reconnectTimer: unknown = null;
+  private stableTimer: unknown = null;
+  private watchdogTimer: unknown = null;
+  private reconnectAttempts = 0;
+  /** 네트워크 문제로 오류가 났는지 (true면 화면 복귀·online 때 자동으로 다시 시도) */
+  private recoverable = false;
   /** 연결마다 증가: 닫힌 채널의 늦은 콜백 무시용 */
   private generation = 0;
 
@@ -134,14 +156,22 @@ export class PlazaPresenceController {
   /** 접속 시작 (replaced / error 후 "다시 접속"에도 사용) */
   start(): void {
     this.closeChannel();
+    this.reconnectAttempts = 0;
+    this.recoverable = false;
     this.update({ connection: "connecting" });
-    this.open();
+    this.open(false);
+  }
+
+  /** 네트워크가 돌아왔거나 화면으로 돌아왔을 때: 끊김으로 오류가 난 상태면 다시 접속 */
+  resume(): void {
+    if (this.phase === "closed" && this.recoverable) this.start();
   }
 
   /** 접속 종료 (화면을 떠날 때) */
   stop(): void {
     this.closeChannel();
     this.phase = "closed";
+    this.recoverable = false;
   }
 
   dismissNotice(): void {
@@ -205,24 +235,33 @@ export class PlazaPresenceController {
     if (handle !== null) this.deps.clearTimeout(handle);
   }
 
-  private open() {
+  /**
+   * 채널 열기. resume이면 같은 탭 ID·접속 시각·자리·상태로 다시 들어감 (정원 순번·자리 유지).
+   * 예산은 재접속해도 이어서 씀 (Supabase 한도가 연결 단위라 채널을 새로 열어도 초기화되지 않을 수 있음)
+   */
+  private open(resume: boolean) {
     const gen = ++this.generation;
-    this.phase = "subscribing";
-    this.tabId = this.deps.newTabId();
-    this.joinedAt = this.deps.now();
-    // 예산은 재접속해도 이어서 씀 (Supabase 한도가 연결 단위라 채널을 새로 열어도 초기화되지 않을 수 있음)
-    this.mine = null;
+    if (resume && this.mine) {
+      this.phase = "resuming";
+    } else {
+      this.phase = "subscribing";
+      this.tabId = this.deps.newTabId();
+      this.joinedAt = this.deps.now();
+      this.mine = null;
+    }
 
     const channel = this.deps.createChannel(`server:${this.serverId}`, this.tabId);
     this.channel = channel;
     channel.on("presence", { event: "sync" }, () => {
       if (gen === this.generation) this.onSync();
     });
-    channel.subscribe((status) => {
+    channel.subscribe((status, err) => {
       if (gen !== this.generation) return;
       if (status === "SUBSCRIBED") {
-        // 네트워크가 잠깐 끊겼다 자동 재접속되면 서버의 내 Presence가 비어 있을 수 있어 다시 보냄
-        if (this.phase === "entered" && this.mine) {
+        this.armStableTimer();
+        if (this.phase === "resuming" || (this.phase === "entered" && this.mine)) {
+          // 재접속: 서버의 내 Presence는 사라졌을 수 있으니 같은 값으로 다시 보냄
+          this.phase = "entered";
           this.flush();
           return;
         }
@@ -233,26 +272,82 @@ export class PlazaPresenceController {
           }, ENTRY_FALLBACK_MS);
         }
       } else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT" || status === "CLOSED") {
-        // 직접 닫은 경우는 generation이 바뀌어 여기 오지 않음. Presence 한도 초과로 닫혀도 여기로 옴
-        this.closeChannel();
-        this.phase = "closed";
-        this.update({ connection: "error" });
+        // 직접 닫은 경우는 generation이 바뀌어 여기 오지 않음
+        this.handleDisconnect(err);
       }
     });
   }
 
-  private closeChannel() {
+  /**
+   * 끊김 처리. 채널을 지우고(라이브러리 재접속과 겹치지 않게) 직접 새 채널로 다시 붙는다.
+   * 입장한 뒤였다면 같은 탭 ID·자리·상태를 유지. 횟수를 넘기거나 한도 초과로 닫혔으면 오류.
+   */
+  private handleDisconnect(err?: Error) {
+    const rateLimited = /rate.?limit/i.test(err?.message ?? "");
+    const canResume = (this.phase === "entered" || this.phase === "resuming") && this.mine !== null;
+    this.closeChannel({ keepIdentity: canResume });
+
+    if (rateLimited || this.reconnectAttempts >= RECONNECT_DELAYS_MS.length) {
+      this.phase = "closed";
+      this.mine = null;
+      this.recoverable = !rateLimited;
+      this.update({ connection: "error" });
+      return;
+    }
+
+    const delay = RECONNECT_DELAYS_MS[this.reconnectAttempts] + this.deps.random() * RECONNECT_JITTER_MS;
+    this.reconnectAttempts++;
+    this.phase = canResume ? "resuming" : "idle";
+    this.update({ connection: "reconnecting" });
+    const gen = this.generation;
+    this.reconnectTimer = this.deps.setTimeout(() => {
+      this.reconnectTimer = null;
+      if (gen === this.generation) this.open(canResume);
+    }, delay);
+  }
+
+  /** 한동안 끊기지 않으면 재접속 횟수 초기화 (끊김이 반복되면 결국 오류로 멈추게) */
+  private armStableTimer() {
+    this.clear(this.stableTimer);
+    const gen = this.generation;
+    this.stableTimer = this.deps.setTimeout(() => {
+      this.stableTimer = null;
+      if (gen === this.generation) this.reconnectAttempts = 0;
+    }, RECONNECT_STABLE_MS);
+  }
+
+  /** 입장/재접속 track이 목록에 반영되지 않으면(전송 유실) 끊김으로 처리 */
+  private armWatchdog() {
+    if (this.watchdogTimer !== null) return;
+    const gen = this.generation;
+    this.watchdogTimer = this.deps.setTimeout(() => {
+      this.watchdogTimer = null;
+      if (gen !== this.generation || this.phase !== "entered") return;
+      if (this.snapshot.connection === "ready") return;
+      this.handleDisconnect(new Error("presence track timeout"));
+    }, TRACK_WATCHDOG_MS);
+  }
+
+  private closeChannel({ keepIdentity = false }: { keepIdentity?: boolean } = {}) {
     this.generation++;
-    for (const t of [this.sendTimer, this.entryTimer, this.relocateTimer, this.reconnectTimer]) {
+    for (const t of [
+      this.sendTimer,
+      this.entryTimer,
+      this.relocateTimer,
+      this.reconnectTimer,
+      this.stableTimer,
+      this.watchdogTimer,
+    ]) {
       this.clear(t);
     }
     this.sendTimer = this.entryTimer = this.relocateTimer = this.reconnectTimer = null;
+    this.stableTimer = this.watchdogTimer = null;
     if (this.channel) {
       const ch = this.channel;
       this.channel = null;
       this.deps.removeChannel(ch);
     }
-    this.mine = null;
+    if (!keepIdentity) this.mine = null;
   }
 
   private currentList(): PlazaUser[] {
@@ -345,6 +440,7 @@ export class PlazaPresenceController {
     if (res.replacedTabIds.includes(this.tabId)) {
       this.closeChannel();
       this.phase = "closed";
+      this.recoverable = false;
       this.update({ connection: "replaced" });
       return;
     }
@@ -356,11 +452,15 @@ export class PlazaPresenceController {
       const gen = this.generation;
       this.reconnectTimer = this.deps.setTimeout(() => {
         this.reconnectTimer = null;
-        if (gen === this.generation && this.phase === "waiting") this.open();
+        if (gen === this.generation && this.phase === "waiting") this.open(false);
       }, this.randomBetween(FULL_RETRY_MIN_MS, FULL_RETRY_MAX_MS));
       return;
     }
-    if (this.snapshot.connection !== "ready") this.update({ connection: "ready" });
+    if (this.snapshot.connection !== "ready") {
+      this.clear(this.watchdogTimer);
+      this.watchdogTimer = null;
+      this.update({ connection: "ready" });
+    }
 
     if (this.isLoser(res, reflected) && this.relocateTimer === null) {
       const gen = this.generation;
@@ -404,8 +504,9 @@ export class PlazaPresenceController {
     const now = this.deps.now();
     if (this.budget.consume(now)) {
       void this.channel.track({ ...this.mine }).catch(() => {
-        // 전송 실패는 다음 sync/채널 상태 콜백에서 드러나므로 여기선 무시
+        // 전송 실패는 아래 watchdog(입장 전) 또는 채널 상태 콜백에서 처리
       });
+      if (this.snapshot.connection !== "ready") this.armWatchdog();
       return;
     }
     const gen = this.generation;

@@ -142,7 +142,9 @@ export default function HomePage() {
       >
         {plaza.connection === "connecting"
           ? "접속 중…"
-          : `${plaza.count} / ${plaza.capacity}`}
+          : plaza.connection === "reconnecting"
+            ? "다시 연결 중…"
+            : `${plaza.count} / ${plaza.capacity}`}
       </div>
 
       {/* 안내 토스트: 하단 상태 버튼 바로 위 */}

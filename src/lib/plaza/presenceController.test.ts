@@ -87,10 +87,19 @@ class FakeServer {
   }
 }
 
+/** 클라이언트 한 명의 네트워크 상태 (끊김 시나리오용) */
+interface FakeNet {
+  /** true면 새 채널은 10초 뒤 TIMED_OUT, track은 서버에 안 닿음 */
+  down: boolean;
+  /** true면 track이 서버에 안 닿음 (전송 유실) */
+  dropTracks: boolean;
+  channels: Set<FakeChannel>;
+}
+
 class FakeChannel implements PresenceChannel {
   readonly view = new Map<string, Meta>();
   private syncCb: (() => void) | null = null;
-  private statusCb: ((status: string) => void) | null = null;
+  private statusCb: ((status: string, err?: Error) => void) | null = null;
   private lastDeliverAt = 0;
   private lastSendAt = 0;
   private tracks: number[] = [];
@@ -100,7 +109,22 @@ class FakeChannel implements PresenceChannel {
   constructor(
     private readonly server: FakeServer,
     readonly key: string,
-  ) {}
+    private readonly net: FakeNet = { down: false, dropTracks: false, channels: new Set() },
+  ) {
+    net.channels.add(this);
+  }
+
+  /** 연결이 끊김: 서버에서 내 Presence가 빠지고 CHANNEL_ERROR */
+  fail(message?: string) {
+    if (this.closed || !this.joined) return;
+    this.joined = false;
+    this.server.channels.delete(this);
+    if (this.server.state.delete(this.key)) {
+      const key = this.key;
+      this.server.broadcast((view) => view.delete(key));
+    }
+    this.statusCb?.("CHANNEL_ERROR", message ? new Error(message) : undefined);
+  }
 
   on(_type: "presence", _filter: { event: "sync" }, cb: () => void) {
     this.syncCb = cb;
@@ -119,13 +143,24 @@ class FakeChannel implements PresenceChannel {
     }, at - clock.t);
   }
 
-  subscribe(cb: (status: string) => void) {
+  subscribe(cb: (status: string, err?: Error) => void) {
     this.statusCb = cb;
     const clock = this.server.clock;
-    const at = clock.t + this.server.latency();
-    this.lastDeliverAt = at;
-    clock.setTimeout(() => {
+    // 네트워크가 내려가 있으면 다시 붙을 때까지 join이 대기하고, 10초 안에 안 붙으면 시간 초과
+    const startedAt = clock.t;
+    const waitForNet = () => {
       if (this.closed) return;
+      if (!this.net.down) return join();
+      if (clock.t - startedAt >= 10_000) return cb("TIMED_OUT");
+      clock.setTimeout(waitForNet, 100);
+    };
+    const join = () => {
+      const at = clock.t + this.server.latency();
+      this.lastDeliverAt = at;
+      clock.setTimeout(joined, at - clock.t);
+    };
+    const joined = () => {
+      if (this.closed || this.net.down) return waitForNet();
       this.joined = true;
       this.server.channels.add(this);
       cb("SUBSCRIBED");
@@ -135,7 +170,8 @@ class FakeChannel implements PresenceChannel {
       this.deliver((view) => {
         for (const [k, v] of snapshot) view.set(k, v);
       });
-    }, at - clock.t);
+    };
+    waitForNet();
     return this;
   }
 
@@ -153,10 +189,10 @@ class FakeChannel implements PresenceChannel {
     if (this.tracks.length > 5) {
       // Supabase: ClientPresenceRateLimitReached → 채널 닫힘
       this.server.rateLimitViolations++;
-      this.leave();
-      this.statusCb?.("CHANNEL_ERROR");
+      this.fail("ClientPresenceRateLimitReached");
       return "error";
     }
+    if (this.net.down || this.net.dropTracks) return "timed out";
     const value = { ...payload };
     // 같은 연결에서 보낸 메시지는 보낸 순서대로 서버에 도착
     const at = Math.max(now + this.server.latency(), this.lastSendAt);
@@ -172,6 +208,7 @@ class FakeChannel implements PresenceChannel {
   leave() {
     if (this.closed) return;
     this.closed = true;
+    this.net.channels.delete(this);
     this.server.channels.delete(this);
     if (this.server.state.delete(this.key)) {
       const key = this.key;
@@ -184,6 +221,9 @@ class FakeChannel implements PresenceChannel {
 
 interface Client {
   userId: string;
+  net: FakeNet;
+  /** 지금까지 거친 연결 상태 */
+  seen: Set<string>;
   controller: PlazaPresenceController;
   snap: () => PlazaPresenceSnapshot;
 }
@@ -200,9 +240,9 @@ class Sim {
     this.server = new FakeServer(this.clock, mulberry32(seed * 7919 + 1));
   }
 
-  deps(): PresenceDeps {
+  deps(net: FakeNet): PresenceDeps {
     return {
-      createChannel: (_topic, key) => new FakeChannel(this.server, key),
+      createChannel: (_topic, key) => new FakeChannel(this.server, key, net),
       removeChannel: (ch) => (ch as FakeChannel).leave(),
       now: () => this.clock.t,
       setTimeout: this.clock.setTimeout,
@@ -214,17 +254,32 @@ class Sim {
 
   join(userId: string, capacity?: number): Client {
     let last: PlazaPresenceSnapshot | null = null;
+    const seen = new Set<string>();
+    const net: FakeNet = { down: false, dropTracks: false, channels: new Set() };
     const controller = new PlazaPresenceController(
       "main",
       { userId, nickname: `닉-${userId}`, department: null },
-      this.deps(),
-      (s) => (last = s),
+      this.deps(net),
+      (s) => {
+        last = s;
+        seen.add(s.connection);
+      },
       capacity,
     );
     controller.start();
-    const client = { userId, controller, snap: () => last ?? controller.getSnapshot() };
+    const client = { userId, net, seen, controller, snap: () => last ?? controller.getSnapshot() };
     this.clients.push(client);
     return client;
+  }
+
+  /** 이 클라이언트의 네트워크를 끊음 (열린 채널은 CHANNEL_ERROR) */
+  netDown(client: Client) {
+    client.net.down = true;
+    for (const ch of [...client.net.channels]) ch.fail();
+  }
+
+  netUp(client: Client) {
+    client.net.down = false;
   }
 
   leave(client: Client) {
@@ -393,4 +448,104 @@ test("33명 동시 입장 → 30명 ready·3명 full, 3명이 나가면 대기�
     sim.assertConverged(30);
     assert.equal(sim.clients.filter((c) => c.snap().connection === "full").length, 0);
   }
+});
+
+// ───────────── 끊김 / 재접속 ─────────────
+
+test("잠깐 끊김(와이파이 전환): 다시 연결 중 → 같은 자리·상태로 복구, 오류 화면 없음", async () => {
+  for (const seed of SEEDS) {
+    const sim = new Sim(seed);
+    const a = sim.join("a");
+    const b = sim.join("b");
+    await sim.clock.advance(3_000);
+    a.controller.setStatus("study");
+    await sim.clock.advance(1_000);
+    const before = b.snap().users.find((u) => u.userId === "a")!;
+
+    sim.netDown(a);
+    await sim.clock.advance(100);
+    assert.equal(a.snap().connection, "reconnecting");
+    await sim.clock.advance(2_900);
+    sim.netUp(a);
+    await sim.clock.advance(15_000);
+
+    assert.ok(!a.seen.has("error"), "오류 화면이 뜨면 안 됨");
+    sim.assertConverged(2);
+    const after = b.snap().users.find((u) => u.userId === "a")!;
+    assert.equal(after.seatId, before.seatId, "자리 유지");
+    assert.equal(after.status, "study", "상태 유지");
+    assert.equal(after.tabId, before.tabId, "같은 탭으로 복구");
+  }
+});
+
+test("오래 끊김: 4번 재시도 후 오류 → 네트워크·화면 복귀(resume) 때 다시 접속", async () => {
+  const sim = new Sim(21);
+  const a = sim.join("a");
+  sim.join("b");
+  await sim.clock.advance(3_000);
+  sim.netDown(a);
+  await sim.clock.advance(30_000);
+  assert.equal(a.snap().connection, "reconnecting", "재시도 중에는 오류 화면 없음");
+  await sim.clock.advance(60_000);
+  assert.equal(a.snap().connection, "error");
+  const channelsWhileError = a.net.channels.size;
+  await sim.clock.advance(60_000);
+  assert.equal(a.snap().connection, "error", "횟수를 넘기면 더 시도하지 않음");
+  assert.equal(a.net.channels.size, channelsWhileError);
+
+  sim.netUp(a);
+  a.controller.resume();
+  await sim.clock.advance(5_000);
+  sim.assertConverged(2);
+});
+
+test("Presence 한도 초과로 닫히면 재시도하지 않고 오류, resume도 무시", async () => {
+  const sim = new Sim(22);
+  const a = sim.join("a");
+  await sim.clock.advance(3_000);
+  for (const ch of [...a.net.channels]) ch.fail("ClientPresenceRateLimitReached");
+  await sim.clock.advance(100);
+  assert.equal(a.snap().connection, "error");
+  assert.ok(!a.seen.has("reconnecting"));
+  a.controller.resume();
+  await sim.clock.advance(20_000);
+  assert.equal(a.snap().connection, "error");
+  assert.equal(a.net.channels.size, 0, "새 채널을 열지 않음");
+});
+
+test("입장 track이 유실되면 10초 뒤 재접속해서 입장", async () => {
+  const sim = new Sim(23);
+  sim.join("b");
+  await sim.clock.advance(3_000);
+  const a = sim.join("a");
+  a.net.dropTracks = true;
+  await sim.clock.advance(5_000);
+  assert.equal(a.snap().connection, "connecting");
+  a.net.dropTracks = false;
+  await sim.clock.advance(20_000);
+  assert.ok(!a.seen.has("error"));
+  sim.assertConverged(2);
+});
+
+test("붙자마자 계속 끊기면(30초 안정 전) 재접속 횟수가 쌓여 결국 멈춤", async () => {
+  const sim = new Sim(24);
+  const a = sim.join("a");
+  await sim.clock.advance(3_000);
+  for (let i = 0; i < 10 && a.snap().connection !== "error"; i++) {
+    for (const ch of [...a.net.channels]) ch.fail();
+    await sim.clock.advance(5_000);
+  }
+  assert.equal(a.snap().connection, "error");
+});
+
+test("30초 넘게 안정적이면 재접속 횟수가 초기화되어 다음 끊김도 복구", async () => {
+  const sim = new Sim(25);
+  const a = sim.join("a");
+  await sim.clock.advance(3_000);
+  for (let i = 0; i < 6; i++) {
+    for (const ch of [...a.net.channels]) ch.fail();
+    await sim.clock.advance(40_000);
+    assert.equal(a.snap().connection, "ready", `${i + 1}번째 끊김 후 복구`);
+  }
+  sim.assertConverged(1);
 });
