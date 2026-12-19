@@ -11,6 +11,13 @@ import { createClient } from "@/lib/supabase/server";
 import { checkTeamMembership, fetchTeamRoomDetail } from "@/lib/team-room";
 import TeamChatPanel from "@/components/team/TeamChatPanel";
 
+/** 화면에 보여줄 역할 이름 (DB에는 owner로 저장되고 타입에는 leader로 적혀 있어 둘 다 처리) */
+const ROLE_LABEL: Record<string, string> = {
+  owner: "팀장",
+  leader: "팀장",
+  member: "팀원",
+};
+
 interface TeamRoomPageProps {
   params: Promise<{ roomId: string }>;
 }
@@ -78,7 +85,7 @@ async function TeamRoomContent({ params }: TeamRoomPageProps) {
                   )}
                 </div>
                 <span className={CHALK_BADGE}>
-                  {m.role === "owner" ? "팀장" : m.role === "member" ? "팀원" : m.role}
+                  {ROLE_LABEL[m.role as string] ?? m.role}
                 </span>
               </li>
             ))}
