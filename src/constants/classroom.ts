@@ -63,3 +63,14 @@ export const CHALK_BUTTON_FILL =
 
 /** 오류 안내 글씨 (칠판 위 연한 붉은색) */
 export const CHALK_ERROR_TEXT = "text-[#ffd2ca]";
+
+/** 흐린 분필 점선 테두리 버튼 (평소 / 삭제 아이콘처럼 조용한 버튼). 호버 색은 쓰는 쪽에서 */
+export const CHALK_BUTTON_DASHED =
+  "rounded-lg border border-dashed border-[#f4f1e6]/35 text-[#f4f1e6]/65 transition hover:bg-[#f4f1e6]/10 disabled:cursor-not-allowed disabled:opacity-50";
+
+/** 위험 동작 버튼: 붉은 분필 칠 (삭제하기) */
+export const CHALK_BUTTON_DANGER =
+  "chalk-fill [--chalk-fill:#c9644f] rounded-lg font-semibold text-[#fff3ee] transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50";
+
+/** 붉은빛 포인트 (삭제 호버 등) */
+export const CHALK_DANGER_TINT = "#ffb4a0";
