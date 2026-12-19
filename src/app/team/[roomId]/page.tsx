@@ -58,47 +58,55 @@ async function TeamRoomContent({ params }: TeamRoomPageProps) {
 
   return (
     <ClassroomBoard backLabel="‹ 모집판으로" backHref="/recruit">
-      <div className="grid gap-4 wide:h-full wide:grid-cols-[minmax(12rem,30%)_1fr] lg:gap-6">
-        <aside className={`${CHALK_CARD} flex min-h-0 flex-col p-4 chalk-scroll wide:overflow-y-auto`}>
-          <p className="text-xs font-semibold text-(--login-gold) lg:text-sm">
-            팀플 방
-          </p>
-          <h1 className="chalk-hand chalk-title chalk-texture mt-0.5 text-xl font-bold break-words lg:text-2xl 2xl:text-3xl">
-            {roomTitle}
-          </h1>
+      <div className="grid gap-4 wide:h-full wide:min-h-0 wide:grid-cols-[minmax(14rem,32%)_1fr] lg:gap-6">
+        <aside
+          className={`${CHALK_CARD} flex min-h-0 flex-col overflow-hidden wide:h-full`}
+        >
+          <div className="min-h-0 flex-1 p-4 chalk-scroll wide:overflow-y-auto wide:overscroll-contain">
+            <p className="text-xs font-semibold text-(--login-gold) lg:text-sm">
+              팀플 방
+            </p>
+            <h1 className="chalk-hand chalk-title chalk-texture mt-0.5 text-xl font-bold break-words lg:text-2xl 2xl:text-3xl">
+              {roomTitle}
+            </h1>
 
-          <h2 className="mt-4 border-t border-dashed border-[#f4f1e6]/30 pt-3 text-sm font-bold lg:text-base">
-            팀원 ({members.length})
-          </h2>
-          <ul className="mt-3 space-y-2.5">
-            {members.map((m) => (
-              <li
-                key={m.user_id}
-                className="flex items-center justify-between gap-2 text-sm lg:text-base"
-              >
-                <div className="min-w-0">
-                  <p className="truncate font-medium">{m.nickname ?? "익명"}</p>
-                  {m.department && (
-                    <p className={`chalk-info truncate text-xs lg:text-sm ${CHALK_TEXT_DIM}`}>
-                      {m.department}
-                    </p>
-                  )}
-                </div>
-                <span className={CHALK_BADGE}>
-                  {ROLE_LABEL[m.role as string] ?? m.role}
-                </span>
-              </li>
-            ))}
-          </ul>
+            <h2 className="mt-4 border-t border-dashed border-[#f4f1e6]/30 pt-3 text-sm font-bold lg:text-base">
+              팀원 ({members.length})
+            </h2>
+            <ul className="mt-3 space-y-2.5">
+              {members.map((m) => (
+                <li
+                  key={m.user_id}
+                  className="flex items-start justify-between gap-2 text-sm lg:text-base"
+                >
+                  <div className="min-w-0 flex-1">
+                    <p className="break-words font-medium">{m.nickname ?? "익명"}</p>
+                    {m.department && (
+                      <p
+                        className={`chalk-info leading-snug text-xs [overflow-wrap:anywhere] lg:text-sm ${CHALK_TEXT_DIM}`}
+                      >
+                        {m.department}
+                      </p>
+                    )}
+                  </div>
+                  <span className={`${CHALK_BADGE} shrink-0`}>
+                    {ROLE_LABEL[m.role as string] ?? m.role}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
         </aside>
 
-        <TeamChatPanel
-          roomId={roomId}
-          currentUserId={user.id}
-          currentNickname={myProfile?.nickname ?? "익명"}
-          currentDepartment={myProfile?.department ?? null}
-          initialMessages={messages}
-        />
+        <div className="min-h-0 wide:h-full">
+          <TeamChatPanel
+            roomId={roomId}
+            currentUserId={user.id}
+            currentNickname={myProfile?.nickname ?? "익명"}
+            currentDepartment={myProfile?.department ?? null}
+            initialMessages={messages}
+          />
+        </div>
       </div>
     </ClassroomBoard>
   );
