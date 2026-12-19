@@ -1,8 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import PlazaScene from "@/components/plaza/PlazaScene";
-import type { PlazaStatus, PlazaUser } from "@/types/plaza";
+import type { PlazaCheer, PlazaStatus, PlazaUser } from "@/types/plaza";
 
 const MY_USER_ID = "mock-me";
 
@@ -27,8 +27,40 @@ function createMockUsers(): PlazaUser[] {
   ];
 }
 
+// TODO: 실시간 담당이 Broadcast cheer 수신(targetUserId === 내 id만)으로 교체
+const MOCK_CHEERS: Array<{ delayMs: number; cheer: PlazaCheer }> = [
+  // 1명씩 (학과 있음 / 없음)
+  { delayMs: 3000, cheer: { id: "mock-cheer-1", targetUserId: MY_USER_ID, senderNickname: "모닥이", senderDepartment: "컴퓨터공학과" } },
+  { delayMs: 8000, cheer: { id: "mock-cheer-2", targetUserId: MY_USER_ID, senderNickname: "코딩왕", senderDepartment: null } },
+  // 한 번에 3개 → 한 토스트로 합쳐짐
+  { delayMs: 12000, cheer: { id: "mock-cheer-3", targetUserId: MY_USER_ID, senderNickname: "별빛", senderDepartment: "디자인학과" } },
+  { delayMs: 12000, cheer: { id: "mock-cheer-4", targetUserId: MY_USER_ID, senderNickname: "하늘", senderDepartment: "경영학과" } },
+  { delayMs: 12000, cheer: { id: "mock-cheer-5", targetUserId: MY_USER_ID, senderNickname: "달빛", senderDepartment: "음악학과" } },
+  // 토스트가 떠 있는 동안 2개 더 (같은 토스트에 합쳐지고 시간 연장, 최대 7초)
+  { delayMs: 14000, cheer: { id: "mock-cheer-6", targetUserId: MY_USER_ID, senderNickname: "밤톨", senderDepartment: "건축학과" } },
+  { delayMs: 16000, cheer: { id: "mock-cheer-7", targetUserId: MY_USER_ID, senderNickname: "모닥이", senderDepartment: "컴퓨터공학과" } },
+];
+
 export default function HomePage() {
   const [users, setUsers] = useState<PlazaUser[]>(createMockUsers);
+
+  const [cheers, setCheers] = useState<PlazaCheer[]>([]);
+
+  // 접속 몇 초 뒤 가짜 응원이 들어옴 (확인용)
+  useEffect(() => {
+    const timers = MOCK_CHEERS.map(({ delayMs, cheer }) =>
+      setTimeout(() => setCheers((prev) => [...prev, cheer]), delayMs),
+    );
+    return () => timers.forEach(clearTimeout);
+  }, []);
+
+  const handleCheerShown = (cheerId: string) => {
+    setCheers((prev) => prev.filter((c) => c.id !== cheerId));
+  };
+
+  // TODO: 실시간 담당이 Broadcast cheer 전송으로 교체
+  const handleCheer = () => {
+  };
 
   const handleStatusChange = (status: PlazaStatus) => {
     setUsers((prev) =>
@@ -41,6 +73,9 @@ export default function HomePage() {
       users={users}
       myUserId={MY_USER_ID}
       onStatusChange={handleStatusChange}
+      onCheer={handleCheer}
+      cheers={cheers}
+      onCheerShown={handleCheerShown}
     />
   );
 }

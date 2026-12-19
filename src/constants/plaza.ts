@@ -105,3 +105,110 @@ export const UI_ACCENT_LABEL_BG = "rgba(160, 125, 80, 0.55)";
 /** 일반 이름표 / 상태 버튼 배경 (더 투명하고 부드럽게) */
 export const UI_LABEL_BG = "rgba(45, 35, 30, 0.35)";
 export const UI_BUTTON_BG = "rgba(45, 35, 30, 0.45)";
+
+// ─────────────── 응원(🍠) ───────────────
+
+/** 같은 사람에게 다시 보낼 수 있을 때까지의 시간 */
+export const CHEER_COOLDOWN_MS = 30_000;
+/** 보낸 직후 카드에 "건넸어요" 확인 문구를 보여주는 시간 (쿨다운 시작 기준) */
+export const CHEER_SENT_NOTICE_MS = 2_500;
+/** 받은 응원 토스트가 떠 있는 시간 (여러 개면 차례로) */
+export const CHEER_TOAST_DURATION_MS = 3_500;
+/** 열린 프로필 카드 z-index: 내 이름표(100000)보다 위. 하단 상태 버튼은 광장 영역 밖이라 항상 카드보다 위 */
+export const PROFILE_CARD_Z_INDEX = 200000;
+/** 프로필 카드 배경: 따뜻한 다크 브라운 + 약간의 투명도 (꼬리도 같은 값) */
+export const UI_CARD_BG = "rgba(74, 52, 38, 0.85)";
+/** 프로필 카드 뒤 흐림 (px) */
+export const CARD_BLUR_PX = 4;
+/** 프로필 카드 모서리 둥글기 (카드 글자 크기 대비 em) */
+export const CARD_RADIUS_EM = 0.9;
+/** 말풍선 꼬리: 높이 / 밑변 너비 (카드 글자 크기 대비 em). 높이만큼 카드와 이름표 간격이 벌어짐 */
+export const CARD_TAIL_HEIGHT_EM = 0.55;
+export const CARD_TAIL_WIDTH_EM = 1;
+/** 꼬리 끝과 이름표 사이 남기는 작은 틈 (em) */
+export const CARD_TAIL_GAP_EM = 0.1;
+/** 🍠 버튼 안 아이콘 크기 (버튼 글자 대비 em) */
+export const CHEER_ICON_SIZE_EM = 1.3;
+
+// ─────────────── 응원 애니메이션 (ms) ───────────────
+
+/** 토스트가 내려오며 나타나는 시간 / 올라가며 사라지는 시간 (사라짐은 표시 시간 끝에 맞춰 시작) */
+export const ANIM_TOAST_IN_MS = 250;
+export const ANIM_TOAST_OUT_MS = 300;
+/** 프로필 카드가 톡 튀어나오는 시간 */
+export const ANIM_CARD_POP_MS = 180;
+/** 🍠이 머리 위에서 떠올라 사라지는 시간 (보낼 때 / 받을 때 공통) */
+export const ANIM_CHEER_FLOAT_MS = 1100;
+/**
+ * 보낼 때 카드가 열려 있으면 🍠이 카드의 🍠 버튼 위치에서 시작해 카드 위로 떠오름 (🍠 글자 크기 대비 em).
+ * START: 카드 아래변에서 🍠 아래변까지 높이 / RISE: 떠오르는 높이
+ */
+export const ANIM_FLOAT_CARD_START_EM = 1.4;
+/** 카드 없이 이름표 위에서 시작할 때 떠오르는 높이 (🍠 글자 크기 대비 em) */
+export const ANIM_FLOAT_RISE_EM = 2.6;
+export const ANIM_FLOAT_CARD_RISE_EM = 4.5;
+/** 내 상태 아이콘이 통 튀는 시간 */
+export const ANIM_STATUS_BOUNCE_MS = 350;
+/** 응원 받는 캐릭터가 폴짝 뛰는 시간 / 점프 높이 (캐릭터 키 대비 비율) */
+export const ANIM_HOP_MS = 500;
+export const ANIM_HOP_HEIGHT_RATIO = 0.15;
+/** 폴짝 납작(뛰기 직전·착지) / 길쭉(공중) 정도: 0.1 = 가로세로 10% (발바닥 기준) */
+export const ANIM_HOP_SQUASH = 0.1;
+export const ANIM_HOP_STRETCH = 0.1;
+/**
+ * 🍠 받을 때(내 머리 위): 위에서 내려와 착지 → 살짝 통 튀며 멈춤 → 김 → 함께 흐려지며 사라짐.
+ * 폴짝(ANIM_HOP_MS)은 착지 시점(ANIM_DROP_LAND_MS)에 맞춰 시작
+ */
+/** 전체 시간 */
+export const ANIM_DROP_MS = 1500;
+/** 내려와서 착지하기까지 시간 / 내려오기 시작하는 높이 (🍠 글자 크기 대비 em) */
+export const ANIM_DROP_LAND_MS = 450;
+export const ANIM_DROP_HEIGHT_EM = 2.6;
+/** 착지 후 통 튀는 시간 / 튀어오르는 높이 (em) */
+export const ANIM_DROP_BOUNCE_MS = 250;
+export const ANIM_DROP_BOUNCE_HEIGHT_EM = 0.25;
+/** 나타날 때 / 사라질 때 흐려지는 시간 (사라짐은 전체 시간 끝에 맞춰 끝남) */
+export const ANIM_DROP_FADE_IN_MS = 150;
+export const ANIM_DROP_FADE_OUT_MS = 300;
+
+/**
+ * 🍠 위로 피어오르는 김. 보낼 때(상대 머리 위)는 은은하게, 받을 때(내 머리 위)는 풍성하게.
+ * count: 줄 수 / durationMs: 한 줄 재생 시간 / startDelayMs·staggerMs: 첫 줄 시작 지연·줄 사이 간격
+ * leftMinPercent~leftMaxPercent: 🍠 폭 안에서 줄이 놓이는 범위 / widthEm·heightEm: 한 줄 크기(🍠 글자 대비)
+ * riseEm: 올라가는 높이 / peakOpacity·alpha: 가장 진할 때 투명도·줄 아래쪽 진하기 / bottomPercent: 시작 높이(🍠 아래변 기준 %)
+ */
+export const STEAM_SEND = {
+  count: 3,
+  durationMs: 800,
+  startDelayMs: 150,
+  staggerMs: 150,
+  leftMinPercent: 20,
+  leftMaxPercent: 80,
+  widthEm: 0.12,
+  heightEm: 0.5,
+  riseEm: 0.9,
+  peakOpacity: 0.65,
+  alpha: 0.85,
+  bottomPercent: 85,
+} as const;
+export const STEAM_RECEIVE = {
+  count: 5,
+  durationMs: 750,
+  startDelayMs: 0,
+  staggerMs: 90,
+  leftMinPercent: 15,
+  leftMaxPercent: 85,
+  widthEm: 0.13,
+  heightEm: 0.8,
+  riseEm: 1.4,
+  peakOpacity: 0.9,
+  alpha: 0.95,
+  bottomPercent: 80,
+} as const;
+
+/** 토스트가 합쳐지며 연장되더라도 처음 뜬 시점부터 최대 이 시간까지만 표시 */
+export const CHEER_TOAST_MAX_MS = 7_000;
+/** 토스트 한 개에 이름을 나열하는 최대 인원 (초과하면 "<가장 최근 2명> 외 N명") */
+export const CHEER_TOAST_MAX_NAMES = 3;
+/** "외 N명" 형태일 때 이름으로 보여주는 가장 최근 인원 수 */
+export const CHEER_TOAST_OVERFLOW_NAMES = 2;
