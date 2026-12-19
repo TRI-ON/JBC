@@ -646,6 +646,7 @@ export default function LoginPage() {
         }
 
         if (hasCompleteProfile(profile)) {
+          navigating = true;
           router.replace("/");
           router.refresh();
           return;
