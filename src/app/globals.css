@@ -1,1 +1,150 @@
 @import "tailwindcss";
+
+/* ───────── 광장 응원 애니메이션 (시간은 constants/plaza.ts에서 CSS 변수로 전달) ───────── */
+
+@keyframes plaza-toast-in {
+  from { opacity: 0; transform: translateY(-0.75rem); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes plaza-toast-out {
+  from { opacity: 1; transform: translateY(0); }
+  to { opacity: 0; transform: translateY(-0.75rem); }
+}
+@keyframes plaza-pop {
+  from { opacity: 0; transform: scale(0.85); }
+  to { opacity: 1; transform: scale(1); }
+}
+@keyframes plaza-float {
+  0% { opacity: 0; transform: translateY(0) scale(0.8); }
+  20% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(calc(var(--float-rise, 2.6em) * -1)) scale(1.1); }
+}
+@keyframes plaza-icon-bounce {
+  0% { transform: scale(1); }
+  40% { transform: scale(1.45); }
+  100% { transform: scale(1); }
+}
+
+.plaza-toast {
+  animation: plaza-toast-in var(--plaza-in) ease-out both;
+}
+/* 표시 시간이 끝나기 직전(합쳐지며 연장될 수 있어 JS가 시점을 정함)에 붙는 클래스 */
+.plaza-toast-leaving {
+  animation: plaza-toast-out var(--plaza-out) ease-in forwards;
+}
+.plaza-pop {
+  transform-origin: 50% 100%;
+  animation: plaza-pop var(--plaza-dur) ease-out both;
+}
+.plaza-float {
+  animation: plaza-float var(--plaza-dur) ease-out both;
+}
+.plaza-icon-bounce {
+  display: inline-block;
+  animation: plaza-icon-bounce var(--plaza-dur) ease-out both;
+}
+
+/* 모션 줄이기 설정: 애니메이션 끔 (떠오르는 🍠은 아예 숨김) */
+@media (prefers-reduced-motion: reduce) {
+  .plaza-toast,
+  .plaza-toast-leaving,
+  .plaza-pop,
+  .plaza-icon-bounce {
+    animation: none;
+  }
+  .plaza-float {
+    display: none;
+  }
+}
+
+
+/* 받는 캐릭터 폴짝 + 그림자 살짝 작아짐. 같은 키프레임 두 벌(a/b)을 번갈아 써서
+   요소를 다시 만들지 않고도 매번 처음부터 재생됨 */
+@keyframes plaza-hop-a {
+  0% { transform: translateY(0) scale(1, 1); animation-timing-function: ease-out; }
+  15% { transform: translateY(0) scale(calc(1 + var(--plaza-hop-squash)), calc(1 - var(--plaza-hop-squash))); animation-timing-function: ease-out; }
+  45% { transform: translateY(calc(var(--plaza-hop-height) * -1)) scale(calc(1 - var(--plaza-hop-stretch)), calc(1 + var(--plaza-hop-stretch))); animation-timing-function: ease-in; }
+  75% { transform: translateY(0) scale(calc(1 + var(--plaza-hop-squash)), calc(1 - var(--plaza-hop-squash))); animation-timing-function: ease-out; }
+  100% { transform: translateY(0) scale(1, 1); }
+}
+@keyframes plaza-hop-b {
+  0% { transform: translateY(0) scale(1, 1); animation-timing-function: ease-out; }
+  15% { transform: translateY(0) scale(calc(1 + var(--plaza-hop-squash)), calc(1 - var(--plaza-hop-squash))); animation-timing-function: ease-out; }
+  45% { transform: translateY(calc(var(--plaza-hop-height) * -1)) scale(calc(1 - var(--plaza-hop-stretch)), calc(1 + var(--plaza-hop-stretch))); animation-timing-function: ease-in; }
+  75% { transform: translateY(0) scale(calc(1 + var(--plaza-hop-squash)), calc(1 - var(--plaza-hop-squash))); animation-timing-function: ease-out; }
+  100% { transform: translateY(0) scale(1, 1); }
+}
+@keyframes plaza-shadow-a {
+  0%, 100% { transform: scale(1); }
+  45% { transform: scale(0.85); }
+}
+@keyframes plaza-shadow-b {
+  0%, 100% { transform: scale(1); }
+  45% { transform: scale(0.85); }
+}
+/* --plaza-hop-delay: 🍠이 내려와 착지하는 시점에 맞춰 시작 (없으면 바로) */
+.plaza-hop-a { animation: plaza-hop-a var(--plaza-hop-dur) ease-out var(--plaza-hop-delay, 0ms); }
+.plaza-hop-b { animation: plaza-hop-b var(--plaza-hop-dur) ease-out var(--plaza-hop-delay, 0ms); }
+.plaza-shadow-a { animation: plaza-shadow-a var(--plaza-hop-dur) ease-out var(--plaza-hop-delay, 0ms); }
+.plaza-shadow-b { animation: plaza-shadow-b var(--plaza-hop-dur) ease-out var(--plaza-hop-delay, 0ms); }
+
+/* 🍠 위로 피어오르는 김 (🍠과 함께 떠오르는 요소 안에서 재생) */
+@keyframes plaza-steam {
+  0% { opacity: 0; transform: translateY(0) scaleX(1); }
+  30% { opacity: var(--steam-peak); }
+  60% { transform: translateY(calc(var(--steam-rise) * -0.5)) scaleX(1.4); }
+  100% { opacity: 0; transform: translateY(calc(var(--steam-rise) * -1)) scaleX(0.9); }
+}
+.plaza-steam {
+  position: absolute;
+  bottom: var(--steam-bottom);
+  width: var(--steam-w);
+  height: var(--steam-h);
+  border-radius: 999px;
+  background: linear-gradient(to top, rgba(255, 255, 255, var(--steam-alpha)), rgba(255, 255, 255, 0));
+  filter: blur(0.03em);
+  opacity: 0;
+  animation: plaza-steam var(--plaza-steam-dur) ease-out both;
+}
+
+/* 🍠 받을 때: 위에서 내려와 착지(바깥) → 통 튐(안쪽) → 흐려지며 사라짐 */
+@keyframes plaza-drop-fall {
+  from { transform: translateY(calc(var(--drop-height) * -1)); }
+  to { transform: translateY(0); }
+}
+@keyframes plaza-drop-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes plaza-drop-fade-out {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+@keyframes plaza-drop-bounce {
+  0% { transform: translateY(0) scale(1.12, 0.88); }
+  50% { transform: translateY(calc(var(--drop-bounce) * -1)) scale(0.96, 1.06); }
+  100% { transform: translateY(0) scale(1, 1); }
+}
+.plaza-drop {
+  animation:
+    plaza-drop-fall var(--drop-land) ease-out both,
+    plaza-drop-fade-in var(--drop-fade-in) ease-out both,
+    plaza-drop-fade-out var(--drop-fade-out) ease-in var(--drop-fade-out-delay) forwards;
+}
+.plaza-drop-land {
+  animation: plaza-drop-bounce var(--drop-bounce-dur) ease-out var(--drop-land);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .plaza-drop {
+    display: none;
+  }
+  .plaza-drop-land,
+  .plaza-hop-a,
+  .plaza-hop-b,
+  .plaza-shadow-a,
+  .plaza-shadow-b,
+  .plaza-steam {
+    animation: none;
+  }
+}
