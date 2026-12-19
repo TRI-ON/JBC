@@ -92,7 +92,7 @@ export default function RecruitModal({
             type="button"
             onClick={onClose}
             aria-label="닫기"
-            className="flex h-8 w-8 items-center justify-center rounded-md text-xl leading-none text-[#f4f1e6]/65 transition hover:bg-[#f4f1e6]/10 hover:text-[#f4f1e6]"
+            className="flex h-10 w-10 items-center justify-center rounded-md text-xl leading-none text-[#f4f1e6]/65 transition hover:bg-[#f4f1e6]/10 hover:text-[#f4f1e6]"
           >
             ×
           </button>
@@ -162,7 +162,7 @@ export default function RecruitModal({
                 aria-label="모집 인원 줄이기"
                 disabled={capacity <= 2}
                 onClick={() => setCapacity((c) => Math.max(2, c - 1))}
-                className="flex h-7 w-8 items-center justify-center rounded-md text-lg leading-none text-[#f4f1e6]/80 transition hover:text-white disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:text-[#f4f1e6]/80"
+                className="flex h-9 w-10 items-center justify-center rounded-md text-lg leading-none text-[#f4f1e6]/80 transition hover:text-white disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:text-[#f4f1e6]/80"
               >
                 −
               </button>
@@ -183,7 +183,7 @@ export default function RecruitModal({
                 aria-label="모집 인원 늘리기"
                 disabled={capacity >= 12}
                 onClick={() => setCapacity((c) => Math.min(12, c + 1))}
-                className="flex h-7 w-8 items-center justify-center rounded-md text-lg leading-none text-[#f4f1e6]/80 transition hover:text-white disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:text-[#f4f1e6]/80"
+                className="flex h-9 w-10 items-center justify-center rounded-md text-lg leading-none text-[#f4f1e6]/80 transition hover:text-white disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:text-[#f4f1e6]/80"
               >
                 +
               </button>
@@ -194,14 +194,14 @@ export default function RecruitModal({
             <button
               type="button"
               onClick={onClose}
-              className={`${CHALK_BUTTON_SECONDARY} px-4 py-2 text-sm lg:text-base`}
+              className={`${CHALK_BUTTON_SECONDARY} px-5 py-2.5 text-sm lg:text-base`}
             >
               취소
             </button>
             <button
               type="submit"
               disabled={submitting}
-              className={`${CHALK_BUTTON_PRIMARY} px-4 py-2 text-sm lg:text-base`}
+              className={`${CHALK_BUTTON_PRIMARY} px-5 py-2.5 text-sm lg:text-base`}
             >
               {submitting ? "등록 중..." : "모집 등록"}
             </button>

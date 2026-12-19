@@ -21,7 +21,7 @@ interface ClassroomBoardProps {
 }
 
 const BACK_BUTTON_CLASS =
-  "inline-block rounded-md bg-black/35 px-3 py-1.5 text-sm font-medium text-[#f4f1e6] backdrop-blur-sm transition hover:bg-black/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f4f1e6] lg:text-base";
+  "inline-block rounded-md bg-black/35 px-4 py-2 text-sm font-medium text-[#f4f1e6] backdrop-blur-sm transition hover:bg-black/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f4f1e6] lg:text-base";
 
 /**
  * 교실 칠판 틀.

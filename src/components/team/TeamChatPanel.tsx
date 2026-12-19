@@ -162,7 +162,7 @@ export default function TeamChatPanel({
         <button
           type="submit"
           disabled={sending || !content.trim()}
-          className={`${CHALK_BUTTON_PRIMARY} px-4 py-2 text-sm lg:text-base`}
+          className={`${CHALK_BUTTON_PRIMARY} px-5 py-2.5 text-sm lg:text-base`}
         >
           전송
         </button>

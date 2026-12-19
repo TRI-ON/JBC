@@ -29,7 +29,7 @@ export const CHALK_CARD = "chalk-border rounded-xl bg-[#f4f1e6]/[0.04]";
 
 /** 분필선 작은 배지 */
 export const CHALK_BADGE =
-  "chalk-border rounded-full px-2 py-0.5 text-[11px] font-medium text-[#f4f1e6]/85 lg:text-xs";
+  "chalk-border rounded-full px-3 py-1 text-[0.9rem] font-medium text-[#f4f1e6]/85 lg:text-xs";
 
 /** 주 버튼: 크림·금색 그라데이션 */
 export const CHALK_BUTTON_PRIMARY =
@@ -53,6 +53,6 @@ export const CHALK_BUTTON_GOLD_OUTLINE =
 
 /** 상태 태그: 모집중 = 노란 분필 칠, 마감 = 회색 분필 칠 */
 export const CHALK_TAG_OPEN =
-  "rounded-full bg-[#f2d56b] px-2.5 py-0.5 text-[11px] font-bold text-[#2a2410] lg:text-xs";
+  "rounded-full bg-[#f2d56b] px-3.5 py-1 text-[0.9rem] font-bold text-[#2a2410] lg:text-xs";
 export const CHALK_TAG_CLOSED =
-  "rounded-full bg-[#aeb3ad] px-2.5 py-0.5 text-[11px] font-bold text-[#222622] lg:text-xs";
+  "rounded-full bg-[#aeb3ad] px-3.5 py-1 text-[0.9rem] font-bold text-[#222622] lg:text-xs";

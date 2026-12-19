@@ -151,7 +151,7 @@ export default function RecruitBoard({ currentUserId }: RecruitBoardProps) {
         <button
           type="button"
           onClick={() => setModalOpen(true)}
-          className={`${CHALK_BUTTON_GOLD_OUTLINE} px-4 py-2 text-sm lg:text-base`}
+          className={`${CHALK_BUTTON_GOLD_OUTLINE} px-5 py-2.5 text-sm lg:text-base`}
         >
           + 모집글 쓰기
         </button>
@@ -218,7 +218,7 @@ export default function RecruitBoard({ currentUserId }: RecruitBoardProps) {
                       <button
                         type="button"
                         onClick={() => router.push(`/team/${post.room_id}`)}
-                        className={`${CHALK_BUTTON_PRIMARY} px-3 py-1.5 text-xs lg:text-sm`}
+                        className={`${CHALK_BUTTON_PRIMARY} px-4 py-2 text-xs lg:text-sm`}
                       >
                         팀플 방 입장
                       </button>
@@ -234,7 +234,7 @@ export default function RecruitBoard({ currentUserId }: RecruitBoardProps) {
                           type="button"
                           disabled={isBusy || (!isJoined && isFull)}
                           onClick={() => handleToggleJoin(post)}
-                          className={`${CHALK_BUTTON_SECONDARY} px-3 py-1.5 text-xs lg:text-sm`}
+                          className={`${CHALK_BUTTON_SECONDARY} px-4 py-2 text-xs lg:text-sm`}
                         >
                           {isJoined ? "참가 취소" : "참가 신청"}
                         </button>
@@ -244,7 +244,7 @@ export default function RecruitBoard({ currentUserId }: RecruitBoardProps) {
                           type="button"
                           disabled={isBusy || !isFull}
                           onClick={() => handleConfirm(post)}
-                          className={`${CHALK_BUTTON_PRIMARY} px-3 py-1.5 text-xs lg:text-sm`}
+                          className={`${CHALK_BUTTON_PRIMARY} px-4 py-2 text-xs lg:text-sm`}
                         >
                           {isBusy ? "확정 중..." : "모집 확정"}
                         </button>
