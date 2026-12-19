@@ -188,9 +188,23 @@ export default function HomePage() {
           }`}
         >
           <span
-            className="rounded-full px-4 py-2 text-sm text-white backdrop-blur"
-            style={{ background: UI_BUTTON_BG }}
+            className="plaza-note inline-flex items-center gap-1.5 text-sm font-medium text-[#f4f1e6]"
+            style={{ "--note-ms": `${TOAST_MS}ms` } as React.CSSProperties}
           >
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 24 24"
+              className="h-4 w-4 shrink-0"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <circle cx="12" cy="12" r="10" />
+              <path d="M12 16v-4" />
+              <path d="M12 8h.01" />
+            </svg>
             {toast.text}
           </span>
         </div>
