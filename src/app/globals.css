@@ -311,3 +311,34 @@ html:has(.classroom-cursor)::-webkit-scrollbar-button { display: none; width: 0;
 .chalk-font .chalk-info-strong {
   -webkit-text-stroke: 0.5px currentColor;
 }
+
+/* ───────── 글꼴 정리: 기본은 Gowun Dodum, 손글씨(Gaegu)는 .chalk-hand 에만 ─────────
+   Gaegu는 글자가 작아서 ×1.35, Dodum은 원래 커서 ×1.2로 눈에 보이는 크기를 비슷하게 맞춤 */
+.chalk-font {
+  font-family: "Gowun Dodum", var(--default-font-family, ui-sans-serif, system-ui, sans-serif);
+  --text-xs: calc(0.75rem * 1.2);
+  --text-sm: calc(0.875rem * 1.2);
+  --text-base: calc(1rem * 1.2);
+  --text-lg: calc(1.125rem * 1.2);
+  --text-xl: calc(1.25rem * 1.2);
+  --text-2xl: calc(1.5rem * 1.2);
+  --text-3xl: calc(1.875rem * 1.2);
+  --text-4xl: calc(2.25rem * 1.2);
+  font-size: calc(1rem * 1.2);
+  font-weight: 400;
+}
+.chalk-font :is(*, button, label, span, p, h1, h2) {
+  font-weight: 400;
+}
+.chalk-font .chalk-hand {
+  font-family: "Gaegu", var(--default-font-family, ui-sans-serif, system-ui, sans-serif);
+  font-weight: 700;
+  --text-xs: calc(0.75rem * 1.35);
+  --text-sm: calc(0.875rem * 1.35);
+  --text-base: calc(1rem * 1.35);
+  --text-lg: calc(1.125rem * 1.35);
+  --text-xl: calc(1.25rem * 1.35);
+  --text-2xl: calc(1.5rem * 1.35);
+  --text-3xl: calc(1.875rem * 1.35);
+  --text-4xl: calc(2.25rem * 1.35);
+}

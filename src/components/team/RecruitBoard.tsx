@@ -133,14 +133,14 @@ export default function RecruitBoard({ currentUserId }: RecruitBoardProps) {
         <div>
           <div className="flex items-center gap-2.5">
             <div>
-              <h2 className="chalk-title chalk-texture text-2xl font-bold lg:text-3xl 2xl:text-4xl">
+              <h2 className="chalk-hand chalk-title chalk-texture text-2xl font-bold lg:text-3xl 2xl:text-4xl">
                 팀플 모집
               </h2>
               <ChalkUnderline className="chalk-texture -mt-0.5 h-3 w-full text-(--login-gold)" />
             </div>
           </div>
           <p
-            className={`mt-1.5 flex items-center gap-1.5 text-sm lg:text-base ${CHALK_TEXT_DIM}`}
+            className={`chalk-hand mt-1.5 flex items-center gap-1.5 text-sm lg:text-base ${CHALK_TEXT_DIM}`}
           >
             함께할 팀원을 찾아보세요!
             <ChalkSparkle className="h-5 w-7 text-(--login-gold)" />
@@ -149,7 +149,7 @@ export default function RecruitBoard({ currentUserId }: RecruitBoardProps) {
         <button
           type="button"
           onClick={() => setModalOpen(true)}
-          className={`${CHALK_BUTTON_GOLD_OUTLINE} px-5 py-2.5 text-sm lg:text-base`}
+          className={`chalk-hand ${CHALK_BUTTON_GOLD_OUTLINE} px-5 py-2.5 text-sm lg:text-base`}
         >
           + 모집글 쓰기
         </button>
@@ -180,7 +180,7 @@ export default function RecruitBoard({ currentUserId }: RecruitBoardProps) {
               >
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-lg font-bold lg:text-xl">
+                    <span className="chalk-hand text-lg font-bold lg:text-xl">
                       {post.team_name}
                     </span>
                     <span className={CHALK_BADGE}>
