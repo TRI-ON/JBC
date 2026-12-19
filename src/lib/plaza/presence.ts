@@ -172,11 +172,13 @@ export function resolvePlaza(
     if (seatId) loserSeats[u.userId] = seatId;
   });
 
+  // 빈 spawn이 모자라면(정원 > spawn 수로 설정을 바꾼 경우) 목록에서 빠지지 않도록 원래 자리에 겹쳐 그림
   const rank = new Map(admitted.map((u, i) => [u.userId, i]));
   const users = admitted
-    .filter((u) => owner.get(u.seatId) === u || loserSeats[u.userId])
     .map((u) =>
-      owner.get(u.seatId) === u ? u : { ...u, seatId: loserSeats[u.userId] },
+      owner.get(u.seatId) === u || !loserSeats[u.userId]
+        ? u
+        : { ...u, seatId: loserSeats[u.userId] },
     )
     .sort((a, b) => rank.get(a.userId)! - rank.get(b.userId)!);
 

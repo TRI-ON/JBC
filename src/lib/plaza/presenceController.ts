@@ -389,6 +389,10 @@ export class PlazaPresenceController {
       return;
     }
 
+    // 내 다른 탭이 정원 안이면 접속 순번을 이어받음: 옛 탭 + 1ms
+    // (옛 탭이 닫혀도 순번이 뒤로 밀리지 않고, "가장 새 탭" 판정에서는 새 탭이 이김)
+    if (alreadyAdmitted && prev) this.joinedAt = prev.joinedAt + 1;
+
     this.phase = "entered";
     this.setMine({
       userId: this.self.userId,

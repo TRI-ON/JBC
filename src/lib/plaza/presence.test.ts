@@ -2,7 +2,9 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import type { PlazaUser } from "@/types/plaza";
 import type { Seat } from "@/constants/seats";
+import { SEATS } from "@/constants/seats";
 import {
+  PLAZA_CAPACITY,
   PresenceBudget,
   flattenPresenceState,
   parsePlazaUser,
@@ -191,4 +193,17 @@ test("PresenceBudget: 31초 창에서 5회", () => {
   assert.equal(b.remaining(31_000), 1);
   assert.ok(b.consume(31_000));
   assert.equal(b.msUntilSlot(31_000), 1000);
+});
+
+test("정원은 spawn 자리 수 이하여야 함 (진 사람이 옮겨 갈 빈자리가 항상 있도록)", () => {
+  const spawnCount = SEATS.filter((s) => s.type === "spawn").length;
+  assert.ok(PLAZA_CAPACITY <= spawnCount, `정원 ${PLAZA_CAPACITY} > spawn ${spawnCount}`);
+});
+
+test("빈 spawn이 모자라도(정원 > spawn) 진 사람이 목록에서 빠지지 않음", () => {
+  const list = Array.from({ length: 35 }, (_, i) =>
+    u(`u${String(i).padStart(2, "0")}`, "spawn-1", { seatedAt: i }),
+  );
+  const r = resolvePlaza(list, 35);
+  assert.equal(r.users.length, 35);
 });

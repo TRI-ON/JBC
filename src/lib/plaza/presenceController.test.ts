@@ -294,6 +294,7 @@ class Sim {
   /** ready인 모든 클라이언트가 같은 목록을 보고, 자리가 겹치지 않으며, 각자 자기 자신이 보임 */
   assertConverged(expectedReady?: number) {
     const ready = this.ready();
+    assert.ok(ready.length > 0, "ready인 클라이언트가 없음");
     if (expectedReady !== undefined) assert.equal(ready.length, expectedReady, "ready 인원");
     const key = (s: PlazaPresenceSnapshot) =>
       JSON.stringify(s.users.map((u) => [u.userId, u.seatId, u.status]).sort());
@@ -548,4 +549,20 @@ test("30초 넘게 안정적이면 재접속 횟수가 초기화되어 다음 �
     assert.equal(a.snap().connection, "ready", `${i + 1}번째 끊김 후 복구`);
   }
   sim.assertConverged(1);
+});
+
+test("중복 접속으로 새 탭을 열어도 정원 순번 유지 (joinedAt = 옛 탭 + 1ms)", async () => {
+  const sim = new Sim(31);
+  const old = sim.join("me");
+  await sim.clock.advance(3_000);
+  const oldJoinedAt = old.snap().users.find((u) => u.userId === "me")!.joinedAt;
+  sim.join("other");
+  await sim.clock.advance(20_000);
+  const fresh = sim.join("me");
+  await sim.clock.advance(3_000);
+  assert.equal(old.snap().connection, "replaced");
+  const mine = fresh.snap().users.find((u) => u.userId === "me")!;
+  assert.equal(mine.joinedAt, oldJoinedAt + 1);
+  const other = fresh.snap().users.find((u) => u.userId === "other")!;
+  assert.ok(mine.joinedAt < other.joinedAt, "나중에 들어온 사람보다 앞 순번");
 });
