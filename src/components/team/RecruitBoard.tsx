@@ -12,6 +12,7 @@ import {
 import type { RecruitPostWithMeta } from "@/types/team";
 import {
   CHALK_BADGE,
+  CHALK_BUTTON_FILL,
   CHALK_BUTTON_GOLD_OUTLINE,
   CHALK_BUTTON_PRIMARY,
   CHALK_BUTTON_SECONDARY,
@@ -242,7 +243,7 @@ export default function RecruitBoard({ currentUserId }: RecruitBoardProps) {
                           type="button"
                           disabled={isBusy || !isFull}
                           onClick={() => handleConfirm(post)}
-                          className={`${CHALK_BUTTON_PRIMARY} px-4 py-2 text-xs lg:text-sm`}
+                          className={`${CHALK_BUTTON_FILL} px-4 py-2 text-xs lg:text-sm`}
                         >
                           {isBusy ? "확정 중..." : "모집 확정"}
                         </button>

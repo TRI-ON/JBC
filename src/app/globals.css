@@ -342,3 +342,28 @@ html:has(.classroom-cursor)::-webkit-scrollbar-button { display: none; width: 0;
   --text-3xl: calc(1.875rem * 1.35);
   --text-4xl: calc(2.25rem * 1.35);
 }
+
+/* ───────── 분필로 문질러 칠한 배경 (태그·"모집 확정" 버튼) ─────────
+   배경만 ::before 에 그려 노이즈 마스크(약 80% 채움)와 약한 거친 가장자리 필터를 적용.
+   글씨는 본체에 그대로 있어 마스크·필터를 거치지 않는다. 색은 --chalk-fill 로 지정 */
+:root {
+  --chalk-noise: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' seed='3'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -6 4.6'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+.chalk-fill {
+  position: relative;
+  isolation: isolate;
+}
+.chalk-fill::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: var(--chalk-fill);
+  -webkit-mask-image: var(--chalk-noise);
+  mask-image: var(--chalk-noise);
+  -webkit-mask-size: 120px 120px;
+  mask-size: 120px 120px;
+  filter: url(#chalk-rough-soft);
+  pointer-events: none;
+}

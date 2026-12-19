@@ -53,6 +53,10 @@ export const CHALK_BUTTON_GOLD_OUTLINE =
 
 /** 상태 태그: 모집중 = 노란 분필 칠, 마감 = 회색 분필 칠 */
 export const CHALK_TAG_OPEN =
-  "rounded-full bg-[#f2d56b] px-3.5 py-1 text-[0.9rem] font-bold text-[#2a2410] lg:text-xs";
+  "chalk-fill [--chalk-fill:#f2d56b] rounded-full px-3.5 py-1 text-[0.9rem] font-bold text-[#2a2410] lg:text-xs";
 export const CHALK_TAG_CLOSED =
-  "rounded-full bg-[#aeb3ad] px-3.5 py-1 text-[0.9rem] font-bold text-[#222622] lg:text-xs";
+  "chalk-fill [--chalk-fill:#aeb3ad] rounded-full px-3.5 py-1 text-[0.9rem] font-bold text-[#222622] lg:text-xs";
+
+/** 분필로 문질러 칠한 크림·금색 버튼 (배경만 노이즈 마스크, 글씨는 선명) */
+export const CHALK_BUTTON_FILL =
+  "chalk-fill [--chalk-fill:linear-gradient(to_right,var(--login-cream),var(--login-gold),var(--login-gold-deep))] rounded-lg font-semibold text-[#2a1d0b] transition hover:brightness-105 disabled:cursor-not-allowed disabled:opacity-50";
