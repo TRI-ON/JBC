@@ -12,13 +12,21 @@ import {
 import type { RecruitPostWithMeta } from "@/types/team";
 import {
   CHALK_BADGE,
+  CHALK_BUTTON_GOLD_OUTLINE,
   CHALK_BUTTON_PRIMARY,
   CHALK_BUTTON_SECONDARY,
   CHALK_CARD,
   CHALK_ERROR,
+  CHALK_TAG_CLOSED,
+  CHALK_TAG_OPEN,
   CHALK_TEXT,
   CHALK_TEXT_DIM,
 } from "@/constants/classroom";
+import {
+  ChalkPersonIcon,
+  ChalkSparkle,
+  ChalkUnderline,
+} from "@/components/classroom/ChalkDecor";
 import RecruitModal from "./RecruitModal";
 
 /** 화면에 보여줄 한국어 상태 이름 (상태 값 자체는 그대로) */
@@ -124,17 +132,26 @@ export default function RecruitBoard({ currentUserId }: RecruitBoardProps) {
     <section className={CHALK_TEXT}>
       <div className="flex flex-wrap items-end justify-between gap-3 border-b border-dashed border-[#f4f1e6]/30 pb-3">
         <div>
-          <h2 className="text-xl font-bold lg:text-2xl 2xl:text-3xl">
-            팀원 모집 공지
-          </h2>
-          <p className={`mt-0.5 text-xs lg:text-sm ${CHALK_TEXT_DIM}`}>
-            인원이 차면 팀플 방이 열려요.
+          <div className="flex items-center gap-2.5">
+            <ChalkPersonIcon className="h-8 w-8 shrink-0 text-[#f4f1e6] lg:h-10 lg:w-10" />
+            <div>
+              <h2 className="text-2xl font-bold lg:text-3xl 2xl:text-4xl">
+                팀플 모집
+              </h2>
+              <ChalkUnderline className="-mt-0.5 h-3 w-full text-(--login-gold)" />
+            </div>
+          </div>
+          <p
+            className={`mt-1.5 flex items-center gap-1.5 text-sm lg:text-base ${CHALK_TEXT_DIM}`}
+          >
+            함께할 팀원을 찾아보세요!
+            <ChalkSparkle className="h-5 w-7 text-(--login-gold)" />
           </p>
         </div>
         <button
           type="button"
           onClick={() => setModalOpen(true)}
-          className={`${CHALK_BUTTON_PRIMARY} px-4 py-2 text-sm lg:text-base`}
+          className={`${CHALK_BUTTON_GOLD_OUTLINE} px-4 py-2 text-sm lg:text-base`}
         >
           + 모집글 쓰기
         </button>
@@ -165,14 +182,18 @@ export default function RecruitBoard({ currentUserId }: RecruitBoardProps) {
               >
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-base font-semibold lg:text-lg">
+                    <span className="text-lg font-bold lg:text-xl">
                       {post.team_name}
                     </span>
                     <span className={CHALK_BADGE}>
                       {post.member_count}/{post.capacity}명
                     </span>
                     <span
-                      className="rounded-full border border-(--login-gold)/50 px-2 py-0.5 text-[11px] font-medium text-(--login-gold) lg:text-xs"
+                      className={
+                        post.status === "confirmed"
+                          ? CHALK_TAG_CLOSED
+                          : CHALK_TAG_OPEN
+                      }
                     >
                       {STATUS_LABEL[post.status] ?? post.status}
                     </span>
