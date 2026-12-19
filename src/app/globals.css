@@ -392,27 +392,21 @@ html:has(.classroom-cursor)::-webkit-scrollbar-button { display: none; width: 0;
 
 /* ───────── 빈 벤치 자리 표시: 연한 크림색 점선 타원 (투명도 0.5, 선 2px) ─────────
    Tailwind 임의값 대신 일반 CSS로 둬서 어떤 환경에서도 항상 그려지게 함. 호버·포커스는 부모 버튼(.group) 기준 */
-/* 클릭 영역: 넉넉한 투명 박스. 보이는 점선(.plaza-seat-spot)은 그 안에서 벤치 다리 쪽 바닥에 작게 */
+/* 클릭 영역 = 보이는 빛과 같은 크기 (이웃 벤치와 겹쳐 잘못 눌리지 않게). 빛은 벤치 다리 쪽 바닥이라 버튼 전체를 0.5em 아래로 (PlazaScene) */
 .plaza-seat-hit {
   position: relative;
   display: block;
-  width: 7.2em;
-  height: 2.6em;
-  min-width: 56px;
-  min-height: 36px;
+  width: 3.3cqw;
+  height: 1.15cqw;
+  min-width: 30px;
+  min-height: 14px;
 }
 /* 빈 벤치 자리 표시: 테두리 없는 부드러운 금빛 (가운데 밝고 가장자리로 투명). 크기는 벤치 바로 밑.
    평소 투명도 0.35~0.55를 3초 주기로 숨 쉬듯 오가고, 호버·포커스 때 0.8. 움직임 줄이기 설정이면 고정 0.45 */
 .plaza-seat-spot {
   position: absolute;
-  left: 50%;
-  top: calc(50% + 0.5em);
+  inset: 0;
   box-sizing: border-box;
-  width: 3.3cqw;
-  height: 1.15cqw;
-  min-width: 30px;
-  min-height: 10px;
-  transform: translate(-50%, -50%);
   border-radius: 50%;
   background: radial-gradient(
     closest-side,

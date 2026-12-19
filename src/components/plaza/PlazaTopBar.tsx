@@ -43,7 +43,7 @@ export default function PlazaTopBar({
               />
               <span>
                 {count} / {capacity}
-                <span className="max-[359px]:hidden">명 접속 중</span>
+                <span className="max-[429px]:hidden">명 접속 중</span>
               </span>
             </>
           ) : (

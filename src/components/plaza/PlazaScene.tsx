@@ -8,6 +8,7 @@ import {
   type CSSProperties,
 } from "react";
 import Image from "next/image";
+import Link from "next/link";
 import {
   BACKGROUND_BRIGHTNESS,
   CHEER_COOLDOWN_MS,
@@ -65,8 +66,6 @@ interface Props {
   onSendChat: (text: string) => boolean;
   /** 모닥불 채팅에 연결됨 (false면 입력창 안내 문구만 바뀜) */
   canChat: boolean;
-  /** 위치 핀(팀원 모집)을 눌렀을 때 (모집판으로 이동) */
-  onGoRecruit?: () => void;
 }
 
 const SEAT_BY_ID = new Map<string, Seat>(SEATS.map((s) => [s.id, s]));
@@ -95,7 +94,6 @@ export default function PlazaScene({
   onChatShown,
   onSendChat,
   canChat,
-  onGoRecruit,
 }: Props) {
   const me = users.find((u) => u.userId === myUserId);
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -269,7 +267,7 @@ export default function PlazaScene({
                     e.stopPropagation();
                     onClaimBench(bench.id);
                   }}
-                  className="group absolute -translate-x-1/2 -translate-y-1/2 cursor-pointer p-[0.4em] outline-none"
+                  className="group absolute -translate-x-1/2 translate-y-[calc(-50%+0.5em)] cursor-pointer outline-none"
                   style={{
                     left: `${bench.x}%`,
                     top: `${bench.y}%`,
@@ -291,15 +289,11 @@ export default function PlazaScene({
               ),
             )}
           {/* 위치 핀: 중부대학교 건물 입구 앞. 누르면 모집판으로 */}
-          {onGoRecruit && (
-            <button
-              type="button"
-              aria-label="팀원 모집으로 가기"
-              onClick={(e) => {
-                e.stopPropagation();
-                onGoRecruit();
-              }}
-              className="group absolute -translate-x-1/2 -translate-y-full cursor-pointer outline-none"
+          <Link
+            href="/recruit"
+            aria-label="팀원 모집으로 가기"
+            onClick={(e) => e.stopPropagation()}
+            className="group absolute -translate-x-1/2 -translate-y-full cursor-pointer outline-none"
               style={{
                 left: `${PLAZA_RECRUIT_PIN.x}%`,
                 top: `${PLAZA_RECRUIT_PIN.y}%`,
@@ -336,8 +330,7 @@ export default function PlazaScene({
                   <circle className="plaza-pin-dot" cx="12" cy="11.5" r="3.4" />
                 </svg>
               </span>
-            </button>
-          )}
+            </Link>
           {users.map((user) => {
             const seat = SEAT_BY_ID.get(user.seatId);
             if (!seat) return null;
