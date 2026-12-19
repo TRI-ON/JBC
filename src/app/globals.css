@@ -196,3 +196,13 @@
 .chalk-scroll::-webkit-scrollbar-button {
   display: none;
 }
+
+/* ───────── 교실 화면 분필 커서 (끝점 2,2). 이미지를 못 읽으면 기본 커서(auto) ───────── */
+.classroom-cursor,
+.classroom-cursor :is(*, a, button, label, summary) {
+  cursor: url("/sprites/ui/chalk-cursor.png") 2 2, auto;
+}
+/* 입력칸·글 입력 영역 안에서는 기본 text 커서 */
+.classroom-cursor :is(input:not([type="button"], [type="submit"], [type="checkbox"], [type="radio"]), textarea, [contenteditable="true"]) {
+  cursor: text;
+}

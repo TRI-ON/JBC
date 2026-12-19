@@ -61,7 +61,7 @@ export default function ClassroomBoard({
 
   return (
     <div
-      className="relative min-h-dvh overflow-hidden bg-[#0d1512] lg:h-dvh lg:min-h-0 lg:[container-type:size]"
+      className="classroom-cursor relative min-h-dvh overflow-hidden bg-[#0d1512] lg:h-dvh lg:min-h-0 lg:[container-type:size]"
       style={layoutVars}
     >
       {/* 폰: 뒤에 흐린 교실 사진 */}

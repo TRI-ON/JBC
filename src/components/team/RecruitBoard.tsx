@@ -136,7 +136,7 @@ export default function RecruitBoard({ currentUserId }: RecruitBoardProps) {
           onClick={() => setModalOpen(true)}
           className={`${CHALK_BUTTON_PRIMARY} px-4 py-2 text-sm lg:text-base`}
         >
-          팀원 모집합니다
+          + 모집글 쓰기
         </button>
       </div>
 
