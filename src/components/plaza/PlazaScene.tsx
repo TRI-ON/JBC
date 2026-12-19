@@ -277,7 +277,7 @@ export default function PlazaScene({
                 >
                   <span
                     aria-hidden
-                    className="block h-[2.6em] w-[7.2em] rounded-[50%] border-2 border-dashed border-[#fff3d6]/50 shadow-[0_0_5px_rgba(255,243,214,0.25),inset_0_0_0_1px_rgba(0,0,0,0.12)] transition duration-200 group-hover:border-[#fff3d6] group-hover:bg-[#fff3d6]/10 group-hover:shadow-[0_0_14px_3px_rgba(255,243,214,0.45)] group-focus-visible:border-[#fff3d6] group-focus-visible:shadow-[0_0_14px_3px_rgba(255,243,214,0.45)]"
+                    className="plaza-seat-spot"
                   />
                   <span
                     aria-hidden
