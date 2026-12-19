@@ -3,6 +3,12 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Seat } from "@/constants/seats";
 import { createClient } from "@/lib/supabase/client";
+import {
+  PlazaChatController,
+  type CampfireChannel,
+  type ChatDeps,
+  type PlazaChat,
+} from "@/lib/plaza/chat";
 import { PlazaCheerController } from "@/lib/plaza/cheer";
 import { PLAZA_CAPACITY } from "@/lib/plaza/presence";
 import {
@@ -15,6 +21,7 @@ import {
 } from "@/lib/plaza/presenceController";
 import type { PlazaCheer, PlazaStatus } from "@/types/plaza";
 
+export type { PlazaChat } from "@/lib/plaza/chat";
 export {
   PlazaActionError,
   type PlazaActionErrorCode,
@@ -32,6 +39,7 @@ const INITIAL: PlazaPresenceSnapshot = {
 };
 
 const NO_CHEERS: PlazaCheer[] = [];
+const NO_CHATS: PlazaChat[] = [];
 
 /**
  * 탭 ID·응원 ID. crypto.randomUUID는 https·localhost에서만 있어서
@@ -74,6 +82,22 @@ function createSupabaseDeps(serverId: string): PresenceDeps {
   };
 }
 
+function createChatDeps(): ChatDeps {
+  const supabase = createClient();
+  return {
+    createChannel: (topic) => supabase.channel(topic) as unknown as CampfireChannel,
+    removeChannel: (channel) => {
+      void supabase.removeChannel(
+        channel as unknown as Parameters<typeof supabase.removeChannel>[0],
+      );
+    },
+    now: () => Date.now(),
+    setTimeout: (fn, ms) => window.setTimeout(fn, ms),
+    clearTimeout: (handle) => window.clearTimeout(handle as number),
+    newId: randomId,
+  };
+}
+
 /**
  * 광장 접속자 목록(Presence) 동기화. self가 null이면(프로필 로딩 중) 접속하지 않음.
  * 행동 함수(claimBench / standUp / setStatus)는 실패 시 PlazaActionError를 던짐.
@@ -83,6 +107,8 @@ export function usePlazaPresence(serverId: string, self: PlazaSelf | null) {
   const controllerRef = useRef<PlazaPresenceController | null>(null);
   const [cheers, setCheers] = useState<PlazaCheer[]>([]);
   const cheerRef = useRef<PlazaCheerController | null>(null);
+  const [chats, setChats] = useState<PlazaChat[]>([]);
+  const chatRef = useRef<PlazaChatController | null>(null);
 
   const userId = self?.userId;
   const nickname = self?.nickname;
@@ -90,11 +116,16 @@ export function usePlazaPresence(serverId: string, self: PlazaSelf | null) {
 
   useEffect(() => {
     if (userId === undefined || nickname === undefined) return;
+    // 채팅은 광장 상태(내가 벤치에 앉았는지)에 따라 모닥불 채널을 붙였다 뗌
+    let chat: PlazaChatController | null = null;
     const controller = new PlazaPresenceController(
       serverId,
       { userId, nickname, department },
       createSupabaseDeps(serverId),
-      setSnapshot,
+      (s) => {
+        setSnapshot(s);
+        chat?.update(s);
+      },
     );
     const cheer = new PlazaCheerController(
       { userId, nickname, department },
@@ -102,13 +133,19 @@ export function usePlazaPresence(serverId: string, self: PlazaSelf | null) {
       randomId,
       setCheers,
     );
+    chat = new PlazaChatController(serverId, userId, controller, createChatDeps(), setChats);
     controllerRef.current = controller;
     cheerRef.current = cheer;
+    chatRef.current = chat;
     cheer.start();
+    chat.start();
     controller.start();
     return () => {
       cheer.stop();
+      chat?.stop();
       controller.stop();
+      if (chatRef.current === chat) chatRef.current = null;
+      setChats([]);
       // 계정·서버가 바뀌어 다시 접속할 때 이전 세션의 응원이 남지 않게
       setCheers([]);
       if (controllerRef.current === controller) controllerRef.current = null;
@@ -151,6 +188,17 @@ export function usePlazaPresence(serverId: string, self: PlazaSelf | null) {
     if (!c) throw new PlazaActionError("NOT_READY");
     c.send(targetUserId);
   }, []);
+  /**
+   * 모닥불 채팅 보내기 (벤치에 앉아 있을 때만). 실패 시 PlazaActionError
+   * (NOT_READY / NO_BENCH / TOO_FAST / EMPTY). 내가 보낸 것도 chats에 바로 들어감
+   */
+  const sendChat = useCallback((text: string) => {
+    const c = chatRef.current;
+    if (!c) throw new PlazaActionError("NOT_READY");
+    c.send(text);
+  }, []);
+  /** 말풍선 표시가 끝난 채팅 제거 */
+  const chatShown = useCallback((chatId: string) => chatRef.current?.shown(chatId), []);
   /** 토스트 표시가 끝난 응원 제거 */
   const cheerShown = useCallback((cheerId: string) => cheerRef.current?.shown(cheerId), []);
 
@@ -170,5 +218,12 @@ export function usePlazaPresence(serverId: string, self: PlazaSelf | null) {
     cheers: self ? cheers : NO_CHEERS,
     sendCheer,
     cheerShown,
+    /**
+     * 말풍선으로 띄울 채팅. 벤치에 앉아 있으면 내용(text)까지,
+     * 운동장에 있으면 누가 말하는지만(text: null) 옴
+     */
+    chats: self ? chats : NO_CHATS,
+    sendChat,
+    chatShown,
   };
 }

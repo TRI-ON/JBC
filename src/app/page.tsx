@@ -23,6 +23,7 @@ const ACTION_ERROR_TEXT: Record<PlazaActionErrorCode, string> = {
   NO_BENCH: "앉을 수 있는 벤치가 아니에요",
   TOO_FAST: "조금만 천천히 눌러 주세요",
   NO_TARGET: "지금 광장에 없는 분이에요",
+  EMPTY: "보낼 내용을 입력해 주세요",
 };
 
 export default function HomePage() {

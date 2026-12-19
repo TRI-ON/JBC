@@ -264,6 +264,8 @@ export interface Client {
   seen: Set<string>;
   controller: PlazaPresenceController;
   snap: () => PlazaPresenceSnapshot;
+  /** 광장 상태가 바뀔 때마다 불림 (채팅 컨트롤러 연결용) */
+  listeners: Set<(s: PlazaPresenceSnapshot) => void>;
 }
 
 export class Sim {
@@ -272,16 +274,29 @@ export class Sim {
   readonly server: FakeServer;
   readonly clients: Client[] = [];
   private tabSeq = 0;
+  /** 채널 이름(topic)별 서버. 광장(server:main)과 모닥불(campfire:main)은 서로 다른 채널 */
+  private readonly servers = new Map<string, FakeServer>();
+  private readonly seed: number;
 
   constructor(seed: number) {
+    this.seed = seed;
     this.rng = mulberry32(seed);
-    this.server = new FakeServer(this.clock, mulberry32(seed * 7919 + 1));
+    this.server = this.serverFor("server:main");
+  }
+
+  serverFor(topic: string): FakeServer {
+    let server = this.servers.get(topic);
+    if (!server) {
+      server = new FakeServer(this.clock, mulberry32(this.seed * 7919 + 1 + this.servers.size));
+      this.servers.set(topic, server);
+    }
+    return server;
   }
 
   deps(net: FakeNet, seatStore?: PresenceDeps["seatStore"]): PresenceDeps {
     return {
       seatStore,
-      createChannel: (_topic, key) => new FakeChannel(this.server, key, net),
+      createChannel: (topic, key) => new FakeChannel(this.serverFor(topic), key, net),
       removeChannel: (ch) => (ch as unknown as FakeChannel).leave(),
       now: () => this.clock.t,
       setTimeout: this.clock.setTimeout,
@@ -294,6 +309,7 @@ export class Sim {
   join(userId: string, capacity?: number, seatStore?: PresenceDeps["seatStore"]): Client {
     let last: PlazaPresenceSnapshot | null = null;
     const seen = new Set<string>();
+    const listeners = new Set<(s: PlazaPresenceSnapshot) => void>();
     const net: FakeNet = { down: false, dropTracks: false, channels: new Set() };
     const controller = new PlazaPresenceController(
       "main",
@@ -302,11 +318,19 @@ export class Sim {
       (s) => {
         last = s;
         seen.add(s.connection);
+        for (const l of listeners) l(s);
       },
       capacity,
     );
     controller.start();
-    const client = { userId, net, seen, controller, snap: () => last ?? controller.getSnapshot() };
+    const client = {
+      userId,
+      net,
+      seen,
+      controller,
+      listeners,
+      snap: () => last ?? controller.getSnapshot(),
+    };
     this.clients.push(client);
     return client;
   }
