@@ -58,8 +58,8 @@ async function TeamRoomContent({ params }: TeamRoomPageProps) {
 
   return (
     <ClassroomBoard backLabel="‹ 모집판으로" backHref="/recruit">
-      <div className="grid gap-4 lg:h-full lg:grid-cols-[minmax(12rem,30%)_1fr] lg:gap-6">
-        <aside className={`${CHALK_CARD} flex min-h-0 flex-col p-4 chalk-scroll lg:overflow-y-auto`}>
+      <div className="grid gap-4 wide:h-full wide:grid-cols-[minmax(12rem,30%)_1fr] lg:gap-6">
+        <aside className={`${CHALK_CARD} flex min-h-0 flex-col p-4 chalk-scroll wide:overflow-y-auto`}>
           <p className="text-xs font-semibold text-(--login-gold) lg:text-sm">
             팀플 방
           </p>

@@ -33,6 +33,7 @@ import RecruitModal from "./RecruitModal";
 const STATUS_LABEL: Record<string, string> = {
   open: "모집중",
   confirmed: "마감",
+  closed: "마감",
 };
 
 interface RecruitBoardProps {
@@ -189,9 +190,9 @@ export default function RecruitBoard({ currentUserId }: RecruitBoardProps) {
                     </span>
                     <span
                       className={
-                        post.status === "confirmed"
-                          ? CHALK_TAG_CLOSED
-                          : CHALK_TAG_OPEN
+                        post.status === "open"
+                          ? CHALK_TAG_OPEN
+                          : CHALK_TAG_CLOSED
                       }
                     >
                       {STATUS_LABEL[post.status] ?? post.status}

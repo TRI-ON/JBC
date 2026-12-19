@@ -113,7 +113,7 @@ export default function TeamChatPanel({
 
   return (
     <div
-      className={`${CHALK_CARD} flex h-[60dvh] min-h-0 flex-col lg:h-full ${CHALK_TEXT}`}
+      className={`${CHALK_CARD} flex h-[60dvh] min-h-0 flex-col wide:h-full ${CHALK_TEXT}`}
     >
       <div ref={listRef} className="flex-1 chalk-scroll space-y-3 overflow-y-auto overscroll-contain p-4">
         {messages.length === 0 ? (

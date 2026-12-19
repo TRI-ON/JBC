@@ -23,7 +23,7 @@ interface ClassroomBoardProps {
 }
 
 const BACK_BUTTON_CLASS =
-  "inline-block rounded-md bg-black/35 px-4 py-2 text-sm font-medium text-[#f4f1e6] backdrop-blur-sm transition hover:bg-black/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f4f1e6] lg:text-base";
+  "inline-block rounded-md bg-black/35 px-4 py-2 text-sm font-medium text-[#f4f1e6] backdrop-blur-sm transition hover:bg-black/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f4f1e6] wide:text-base";
 
 /**
  * 교실 칠판 틀.
@@ -31,7 +31,7 @@ const BACK_BUTTON_CLASS =
  * - lg 미만: 흐린 교실 사진 위에 칠판색 카드 + 얇고 진한 나무 테두리
  *
  * children은 한 번만 렌더링한다(실시간 구독 등이 두 번 생기지 않게).
- * 폰/큰 화면 차이는 CSS(lg:)로만 바꾼다.
+ * 폰/큰 화면 차이는 CSS(wide:)로만 바꾼다.
  */
 export default function ClassroomBoard({
   children,
@@ -67,7 +67,7 @@ export default function ClassroomBoard({
 
   return (
     <div
-      className="classroom-cursor chalk-font relative min-h-dvh overflow-hidden bg-[#0d1512] lg:h-dvh lg:min-h-0 lg:[container-type:size]"
+      className="classroom-cursor chalk-font relative min-h-dvh overflow-hidden bg-[#0d1512] wide:h-dvh wide:min-h-0 wide:[container-type:size]"
       style={layoutVars}
     >
       {/* 분필선 테두리용 SVG 필터: 한 번만 정의하고 .chalk-border::before 에서만 사용 (글씨에는 쓰지 않음) */}
@@ -91,25 +91,25 @@ export default function ClassroomBoard({
         src={CLASSROOM_BACKGROUND.src}
         alt=""
         draggable={false}
-        className="pointer-events-none fixed inset-0 h-full w-full scale-110 object-cover opacity-60 blur-md select-none lg:hidden"
+        className="pointer-events-none fixed inset-0 h-full w-full scale-110 object-cover opacity-60 blur-md select-none wide:hidden"
       />
 
       {backButton ? (
-        <div className="relative z-10 px-3 pt-3 lg:absolute lg:top-4 lg:left-4 lg:p-0">
+        <div className="relative z-10 px-3 pt-3 wide:absolute wide:top-4 wide:left-4 wide:p-0">
           {backButton}
         </div>
       ) : null}
 
       {/* 큰 화면: 이미지 비율 박스(cover)를 화면 가운데에 */}
-      <div className="relative p-3 lg:absolute lg:top-1/2 lg:left-1/2 lg:aspect-(--stage-ratio) lg:w-(--stage-w) lg:-translate-x-1/2 lg:-translate-y-1/2 lg:p-0">
+      <div className="relative p-3 wide:absolute wide:top-1/2 wide:left-1/2 wide:aspect-(--stage-ratio) wide:w-(--stage-w) wide:-translate-x-1/2 wide:-translate-y-1/2 wide:p-0">
         <img
           src={CLASSROOM_BACKGROUND.src}
           alt=""
           draggable={false}
-          className="absolute inset-0 hidden h-full w-full select-none lg:block"
+          className="absolute inset-0 hidden h-full w-full select-none wide:block"
         />
         {/* 칠판: 폰은 칠판색 카드 + 얇고 진한 나무 테두리, 큰 화면은 이미지 속 칠판 영역 (넘치면 칠판 안에서만 스크롤) */}
-        <div className="rounded-lg border-4 border-[#3b2414] bg-[#1f3b2f] p-4 text-sm text-[#f4f1e6] shadow-[inset_0_0_0_1px_rgba(0,0,0,0.4),0_6px_20px_rgba(0,0,0,0.55)] lg:absolute lg:top-(--board-top) lg:left-(--board-left) lg:h-(--board-h) lg:w-(--board-w) lg:overflow-y-auto lg:overscroll-contain lg:rounded-none lg:border-0 lg:bg-transparent lg:p-[1.5%] lg:text-base lg:shadow-none chalk-scroll 2xl:text-lg">
+        <div className="rounded-lg border-4 border-[#3b2414] bg-[#1f3b2f] p-4 text-sm text-[#f4f1e6] shadow-[inset_0_0_0_1px_rgba(0,0,0,0.4),0_6px_20px_rgba(0,0,0,0.55)] wide:absolute wide:top-(--board-top) wide:left-(--board-left) wide:h-(--board-h) wide:w-(--board-w) wide:overflow-y-auto wide:overscroll-contain wide:rounded-none wide:border-0 wide:bg-transparent wide:p-[1.5%] wide:text-base wide:shadow-none chalk-scroll 2xl:text-lg">
           {children}
         </div>
       </div>

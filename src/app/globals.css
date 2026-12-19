@@ -3,6 +3,9 @@
 /* 넓고(lg, 1024px 이상) 높은(1000px 이상) 화면: 로그인 화면에서 입력창·글자 등을 한 단계 키울 때만 씀 */
 @custom-variant lg-tall (@media (width >= 64rem) and (height >= 1000px));
 
+/* 큰 화면(lg)이면서 가로가 4:3 이상으로 넓을 때만: 교실 배경 + 칠판 배치. 세로로 긴 화면은 폰과 같은 칠판 카드 */
+@custom-variant wide (@media (width >= 64rem) and (min-aspect-ratio: 4/3));
+
 /* ───────── 광장 응원 애니메이션 (시간은 constants/plaza.ts에서 CSS 변수로 전달) ───────── */
 
 @keyframes plaza-toast-in {
