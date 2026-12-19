@@ -1,5 +1,6 @@
 import type { CSSProperties, ReactNode } from "react";
 import Link from "next/link";
+import { CORNER_BUTTON } from "@/constants/ui";
 import "@fontsource/gaegu/latin-400.css";
 import "@fontsource/gaegu/latin-700.css";
 import "@fontsource/gaegu/korean-400.css";
@@ -22,8 +23,6 @@ interface ClassroomBoardProps {
   onBack?: () => void;
 }
 
-const BACK_BUTTON_CLASS =
-  "inline-block rounded-md bg-black/35 px-4 py-2 text-sm font-medium text-[#f4f1e6] backdrop-blur-sm transition hover:bg-black/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f4f1e6] wide:text-base";
 
 /**
  * 교실 칠판 틀.
@@ -53,13 +52,13 @@ export default function ClassroomBoard({
   let backButton: ReactNode = null;
   if (backLabel && backHref) {
     backButton = (
-      <Link href={backHref} className={BACK_BUTTON_CLASS}>
+      <Link href={backHref} className={CORNER_BUTTON}>
         {backLabel}
       </Link>
     );
   } else if (backLabel && onBack) {
     backButton = (
-      <button type="button" onClick={onBack} className={BACK_BUTTON_CLASS}>
+      <button type="button" onClick={onBack} className={CORNER_BUTTON}>
         {backLabel}
       </button>
     );
@@ -95,7 +94,7 @@ export default function ClassroomBoard({
       />
 
       {backButton ? (
-        <div className="relative z-10 px-3 pt-3 wide:absolute wide:top-4 wide:left-4 wide:p-0">
+        <div className="relative z-10 px-3 pt-[max(0.75rem,env(safe-area-inset-top))] wide:absolute wide:top-[max(0.75rem,env(safe-area-inset-top))] wide:left-3 wide:p-0">
           {backButton}
         </div>
       ) : null}

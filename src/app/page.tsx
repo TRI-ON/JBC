@@ -14,6 +14,7 @@ import { createClient } from "@/lib/supabase/client";
 import type { Seat } from "@/constants/seats";
 import type { PlazaStatus } from "@/types/plaza";
 import LogoutButton from "@/components/auth/LogoutButton";
+import PlazaTopBar from "@/components/plaza/PlazaTopBar";
 
 /** 광장 서버 ID (채널 server:main) */
 const SERVER_ID = "main";
@@ -165,36 +166,14 @@ export default function HomePage() {
         canChat={plaza.canChat}
       />
 
-      {/* 인원 (좌상단) + 팀원 모집 버튼. 위쪽 가운데는 응원 토스트 자리 */}
-      <div className="absolute left-3 top-[max(0.75rem,env(safe-area-inset-top))] z-[10000] flex items-center gap-2">
-        <div
-          className="pointer-events-none rounded-full px-3 py-1.5 text-sm font-medium text-white backdrop-blur"
-          style={{ background: UI_BUTTON_BG }}
-          aria-live="polite"
-        >
-          {plaza.connection === "connecting"
-            ? "접속 중…"
-            : plaza.connection === "reconnecting"
-              ? "다시 연결 중…"
-              : `${plaza.count} / ${plaza.capacity}`}
-        </div>
-
-        <button
-          type="button"
-          onClick={() => router.push("/recruit")}
-          className="rounded-full px-3.5 py-1.5 text-sm font-medium text-white shadow-md backdrop-blur transition hover:opacity-95"
-          style={{ background: UI_ACCENT, color: UI_ACCENT_TEXT }}
-        >
-          팀원 모집
-        </button>
-      </div>
-
-      {/* 나가기 (우상단) */}
-      {!overlay && (
-        <div className="absolute right-3 top-[max(0.75rem,env(safe-area-inset-top))] z-[10000]">
-          <LogoutButton />
-        </div>
-      )}
+      {/* 위쪽 모서리 버튼: 접속자 수 + 팀원 모집(왼쪽), 나가기(오른쪽) */}
+      <PlazaTopBar
+        connection={plaza.connection}
+        count={plaza.count}
+        capacity={plaza.capacity}
+        onRecruit={() => router.push("/recruit")}
+        right={!overlay ? <LogoutButton /> : null}
+      />
 
       {/* 안내 토스트: 하단 상태 버튼(앉아 있으면 채팅 입력창) 바로 위 */}
       {toast && (
