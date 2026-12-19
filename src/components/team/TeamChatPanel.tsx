@@ -7,6 +7,7 @@ import type { TeamMessage } from "@/types/team";
 import {
   CHALK_BUTTON_PRIMARY,
   CHALK_CARD,
+  CHALK_ERROR_TEXT,
   CHALK_INPUT,
   CHALK_TEXT,
   CHALK_TEXT_DIM,
@@ -34,6 +35,7 @@ export default function TeamChatPanel({
   const [messages, setMessages] = useState<TeamMessage[]>(initialMessages);
   const [content, setContent] = useState("");
   const [sending, setSending] = useState(false);
+  const [sendError, setSendError] = useState<string | null>(null);
   const listRef = useRef<HTMLDivElement | null>(null);
   const channelRef = useRef<RealtimeChannel | null>(null);
 
@@ -75,6 +77,7 @@ export default function TeamChatPanel({
     const trimmed = content.trim();
     if (!trimmed || sending) return;
 
+    setSendError(null);
     setSending(true);
     try {
       const { data, error } = await (supabase.from(MESSAGES_TABLE as any) as any)
@@ -106,6 +109,9 @@ export default function TeamChatPanel({
       });
 
       setContent("");
+    } catch {
+      // 전송 실패: 입력한 글은 그대로 두고 안내만 보여줌
+      setSendError("메시지를 보내지 못했어요. 다시 시도해 주세요.");
     } finally {
       setSending(false);
     }
@@ -168,6 +174,12 @@ export default function TeamChatPanel({
           전송
         </button>
       </form>
+
+      {sendError && (
+        <p role="alert" className={`px-4 pb-3 text-xs lg:text-sm ${CHALK_ERROR_TEXT}`}>
+          {sendError}
+        </p>
+      )}
     </div>
   );
 }

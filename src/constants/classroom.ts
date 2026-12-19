@@ -60,3 +60,6 @@ export const CHALK_TAG_CLOSED =
 /** 분필로 문질러 칠한 크림·금색 버튼 (배경만 노이즈 마스크, 글씨는 선명) */
 export const CHALK_BUTTON_FILL =
   "chalk-fill [--chalk-fill:linear-gradient(to_right,var(--login-cream),var(--login-gold),var(--login-gold-deep))] rounded-lg font-semibold text-[#2a1d0b] transition hover:brightness-105 disabled:cursor-not-allowed disabled:opacity-50";
+
+/** 오류 안내 글씨 (칠판 위 연한 붉은색) */
+export const CHALK_ERROR_TEXT = "text-[#ffd2ca]";
