@@ -211,18 +211,20 @@ export default function RecruitBoard({ currentUserId }: RecruitBoardProps) {
                   </p>
                 </div>
 
-                <div className="flex items-center gap-2">
+                <div className="flex w-28 shrink-0 items-center justify-center lg:w-36">
                   {post.status === "confirmed" && post.room_id ? (
                     isJoined ? (
                       <button
                         type="button"
                         onClick={() => router.push(`/team/${post.room_id}`)}
-                        className={`${CHALK_BUTTON_PRIMARY} px-4 py-2 text-xs lg:text-sm`}
+                        className={`${CHALK_BUTTON_PRIMARY} w-full px-4 py-2 text-xs lg:text-sm`}
                       >
                         팀플 방 입장
                       </button>
                     ) : (
-                      <span className={`text-xs lg:text-sm ${CHALK_TEXT_DIM}`}>
+                      <span
+                        className={`flex w-full items-center justify-center rounded-lg px-4 py-2 text-xs ring-1 ring-inset ring-[#f4f1e6]/10 lg:text-sm ${CHALK_TEXT_DIM}`}
+                      >
                         확정 완료
                       </span>
                     )
@@ -233,7 +235,7 @@ export default function RecruitBoard({ currentUserId }: RecruitBoardProps) {
                           type="button"
                           disabled={isBusy || (!isJoined && isFull)}
                           onClick={() => handleToggleJoin(post)}
-                          className={`${CHALK_BUTTON_SECONDARY} px-4 py-2 text-xs lg:text-sm`}
+                          className={`${CHALK_BUTTON_SECONDARY} w-full px-4 py-2 text-xs lg:text-sm`}
                         >
                           {isJoined ? "참가 취소" : "참가 신청"}
                         </button>
@@ -243,7 +245,7 @@ export default function RecruitBoard({ currentUserId }: RecruitBoardProps) {
                           type="button"
                           disabled={isBusy || !isFull}
                           onClick={() => handleConfirm(post)}
-                          className={`${CHALK_BUTTON_FILL} px-4 py-2 text-xs lg:text-sm`}
+                          className={`${CHALK_BUTTON_FILL} w-full px-4 py-2 text-xs lg:text-sm`}
                         >
                           {isBusy ? "확정 중..." : "모집 확정"}
                         </button>
