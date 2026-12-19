@@ -111,6 +111,8 @@ export class PlazaChatController {
     private readonly hub: PlazaChatHub,
     private readonly deps: ChatDeps,
     private readonly onChange: (chats: PlazaChat[]) => void,
+    /** 모닥불 채널에 붙었는지(보낼 수 있는지)가 바뀔 때. 입력창 활성화용 */
+    private readonly onReadyChange: (ready: boolean) => void = () => {},
   ) {}
 
   start(): void {
@@ -122,6 +124,7 @@ export class PlazaChatController {
 
   stop(): void {
     this.running = false;
+    this.lastFrom.clear();
     this.unsubscribePing?.();
     this.unsubscribePing = null;
     this.closeChannel();
@@ -145,7 +148,8 @@ export class PlazaChatController {
 
   /**
    * 채팅 보내기. 실패 시 PlazaActionError
-   * - NOT_READY: 광장 입장 전이거나 모닥불 채널에 아직 안 붙음
+   * - NOT_READY: 광장 입장 전
+   * - CHAT_CONNECTING: 벤치에 앉았지만 모닥불 채널에 아직 붙는 중
    * - NO_BENCH: 벤치에 앉아 있지 않음
    * - TOO_FAST: 2초 안에 다시 보냄
    * - EMPTY: 공백뿐
@@ -154,7 +158,7 @@ export class PlazaChatController {
     const snapshot = this.hub.getSnapshot();
     if (snapshot.connection !== "ready") throw new PlazaActionError("NOT_READY");
     if (!this.isOnBench(snapshot.users, this.userId)) throw new PlazaActionError("NO_BENCH");
-    if (!this.channel || !this.joined) throw new PlazaActionError("NOT_READY");
+    if (!this.channel || !this.joined) throw new PlazaActionError("CHAT_CONNECTING");
     const text = normalizeChatText(rawText);
     if (text === null) throw new PlazaActionError("EMPTY");
     const now = this.deps.now();
@@ -172,7 +176,8 @@ export class PlazaChatController {
     } catch {
       // 신호는 못 보내도 벤치 사람들에게는 이미 갔으므로 무시
     }
-    this.push({ id: this.deps.newId(), userId: this.userId, text });
+    // 내 말풍선은 쌓인 개수와 상관없이 항상 넣음
+    this.push({ id: this.deps.newId(), userId: this.userId, text }, true);
   }
 
   /** 화면 표시가 끝난 채팅 제거 (PlazaScene의 onChatShown) */
@@ -181,6 +186,12 @@ export class PlazaChatController {
     if (next.length === this.chats.length) return;
     this.chats = next;
     this.onChange(this.chats);
+  }
+
+  private setJoined(joined: boolean) {
+    if (this.joined === joined) return;
+    this.joined = joined;
+    this.onReadyChange(joined);
   }
 
   private isOnBench(users: PlazaUser[], userId: string): boolean {
@@ -192,15 +203,15 @@ export class PlazaChatController {
     const gen = ++this.generation;
     const channel = this.deps.createChannel(`campfire:${this.serverId}`);
     this.channel = channel;
-    this.joined = false;
+    this.setJoined(false);
     channel.on("broadcast", { event: "chat" }, (message) => {
       if (gen === this.generation) this.receiveChat(message.payload);
     });
     channel.subscribe((status) => {
       if (gen !== this.generation) return;
       if (status === "SUBSCRIBED") {
-        this.joined = true;
         this.retries = 0;
+        this.setJoined(true);
         return;
       }
       if (status === "CHANNEL_ERROR" || status === "TIMED_OUT" || status === "CLOSED") {
@@ -221,7 +232,7 @@ export class PlazaChatController {
       this.deps.clearTimeout(this.retryTimer);
       this.retryTimer = null;
     }
-    this.joined = false;
+    this.setJoined(false);
     if (this.channel) {
       const ch = this.channel;
       this.channel = null;
@@ -238,7 +249,8 @@ export class PlazaChatController {
 
   /** 광장 채널로 온 신호: 모닥불 채널에 붙어 있지 않을 때(운동장)만 "💬 …"로 씀 */
   private receivePing(raw: unknown) {
-    if (this.channel) return; // 벤치에 앉아 있으면 내용으로 이미 받음
+    // 모닥불 채널에 붙어 있으면 내용으로 이미 받음. 붙는 중(앉은 직후)에는 신호로라도 받음
+    if (this.joined) return;
     const payload = parseChatPing(raw);
     if (!payload || !this.acceptFrom(payload.userId)) return;
     this.push({ id: this.deps.newId(), userId: payload.userId, text: null });
@@ -249,14 +261,17 @@ export class PlazaChatController {
     if (senderId === this.userId) return false;
     if (!this.isOnBench(this.hub.getSnapshot().users, senderId)) return false;
     const now = this.deps.now();
+    for (const [id, t] of this.lastFrom) {
+      if (now - t >= CHAT_RECEIVE_INTERVAL_MS) this.lastFrom.delete(id);
+    }
     const last = this.lastFrom.get(senderId);
     if (last !== undefined && now - last < CHAT_RECEIVE_INTERVAL_MS) return false;
     this.lastFrom.set(senderId, now);
     return true;
   }
 
-  private push(chat: PlazaChat) {
-    if (this.chats.length >= MAX_PENDING_CHATS) return;
+  private push(chat: PlazaChat, mine = false) {
+    if (!mine && this.chats.length >= MAX_PENDING_CHATS) return;
     this.chats = [...this.chats, chat];
     this.onChange(this.chats);
   }

@@ -105,10 +105,11 @@
 - 구현 (`src/lib/plaza/chat.ts`):
   - **내용:** `campfire:main`의 Broadcast `chat` (`{ userId, text }`). 벤치에 앉으면 이 채널에 붙고 일어나면 뗍니다. 운동장 사람 브라우저에는 내용이 가지 않습니다.
   - **신호:** 광장 채널 `server:main`의 Broadcast `chat_ping` (`{ userId }`). 운동장 사람은 이걸로 "누가 말하는 중"만 받습니다(`text: null`, 화면에는 "💬 …").
-  - 화면 연결: `chats: { id, userId, text: string | null }[]` / `sendChat(text)` / `chatShown(id)` (`usePlazaPresence`). `id`는 받는 쪽에서 붙입니다.
+  - 화면 연결: `chats: { id, userId, text: string | null }[]` / `sendChat(text)` / `chatShown(id)` / `canChat` (`usePlazaPresence`). `id`는 받는 쪽에서 붙입니다. `canChat`은 모닥불 채널에 붙어 지금 보낼 수 있는지(전송 버튼 활성화용)입니다.
+  - 벤치에 앉은 직후 모닥불 채널에 붙는 동안에는 남의 채팅을 신호(`text: null`)로 받습니다.
   - 내가 보낸 채팅은 Broadcast가 나에게 돌아오지 않으므로(`self: false`) 보내는 순간 `chats`에 바로 넣습니다.
-  - 보내기: 벤치에 앉아 있을 때만, 공백 정리 후 50자까지, 2초에 1번. 어기면 `NO_BENCH` / `EMPTY` / `TOO_FAST`, 모닥불 채널에 아직 안 붙었으면 `NOT_READY`.
-  - 받기: 보낸 사람이 지금 Presence에서 벤치에 앉아 있을 때만, 나 자신 이름으로 온 것은 무시, 50자 넘으면 자름, 같은 사람은 1.5초에 1번, 표시 안 된 채팅은 최대 30개.
+  - 보내기: 벤치에 앉아 있을 때만, 공백 정리 후 50자까지, 2초에 1번. 어기면 `NO_BENCH` / `EMPTY` / `TOO_FAST`, 모닥불 채널에 아직 붙는 중이면 `CHAT_CONNECTING`, 광장 입장 전이면 `NOT_READY`.
+  - 받기: 보낸 사람이 지금 Presence에서 벤치에 앉아 있을 때만, 나 자신 이름으로 온 것은 무시, 50자 넘으면 자름, 같은 사람은 1.5초에 1번, 표시 안 된 채팅은 최대 30개(내가 보낸 것은 개수와 상관없이 항상 표시).
   - 방금 앉은 사람의 첫 채팅은 앉은 정보가 다른 사람에게 퍼지기 전에 도착하면 버려질 수 있습니다(수백 ms 안쪽).
   - 모닥불 채널이 끊기면 2초 뒤 다시 붙습니다(최대 5번, 붙으면 초기화).
 

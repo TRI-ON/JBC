@@ -39,7 +39,8 @@ export type PlazaActionErrorCode =
   | "NO_BENCH"
   | "TOO_FAST"
   | "NO_TARGET"
-  | "EMPTY";
+  | "EMPTY"
+  | "CHAT_CONNECTING";
 export class PlazaActionError extends Error {
   constructor(public readonly code: PlazaActionErrorCode) {
     super(code);

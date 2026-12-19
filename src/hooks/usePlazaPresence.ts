@@ -108,6 +108,7 @@ export function usePlazaPresence(serverId: string, self: PlazaSelf | null) {
   const [cheers, setCheers] = useState<PlazaCheer[]>([]);
   const cheerRef = useRef<PlazaCheerController | null>(null);
   const [chats, setChats] = useState<PlazaChat[]>([]);
+  const [chatReady, setChatReady] = useState(false);
   const chatRef = useRef<PlazaChatController | null>(null);
 
   const userId = self?.userId;
@@ -133,7 +134,14 @@ export function usePlazaPresence(serverId: string, self: PlazaSelf | null) {
       randomId,
       setCheers,
     );
-    chat = new PlazaChatController(serverId, userId, controller, createChatDeps(), setChats);
+    chat = new PlazaChatController(
+      serverId,
+      userId,
+      controller,
+      createChatDeps(),
+      setChats,
+      setChatReady,
+    );
     controllerRef.current = controller;
     cheerRef.current = cheer;
     chatRef.current = chat;
@@ -146,6 +154,7 @@ export function usePlazaPresence(serverId: string, self: PlazaSelf | null) {
       controller.stop();
       if (chatRef.current === chat) chatRef.current = null;
       setChats([]);
+      setChatReady(false);
       // 계정·서버가 바뀌어 다시 접속할 때 이전 세션의 응원이 남지 않게
       setCheers([]);
       if (controllerRef.current === controller) controllerRef.current = null;
@@ -190,7 +199,7 @@ export function usePlazaPresence(serverId: string, self: PlazaSelf | null) {
   }, []);
   /**
    * 모닥불 채팅 보내기 (벤치에 앉아 있을 때만). 실패 시 PlazaActionError
-   * (NOT_READY / NO_BENCH / TOO_FAST / EMPTY). 내가 보낸 것도 chats에 바로 들어감
+   * (NOT_READY / NO_BENCH / CHAT_CONNECTING / TOO_FAST / EMPTY). 내가 보낸 것도 chats에 바로 들어감
    */
   const sendChat = useCallback((text: string) => {
     const c = chatRef.current;
@@ -223,6 +232,8 @@ export function usePlazaPresence(serverId: string, self: PlazaSelf | null) {
      * 운동장에 있으면 누가 말하는지만(text: null) 옴
      */
     chats: self ? chats : NO_CHATS,
+    /** 벤치에 앉아 모닥불 채널에 붙어 있어 지금 보낼 수 있는지 (입력창 전송 버튼 활성화용) */
+    canChat: self ? chatReady : false,
     sendChat,
     chatShown,
   };

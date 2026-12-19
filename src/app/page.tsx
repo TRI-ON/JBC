@@ -24,6 +24,7 @@ const ACTION_ERROR_TEXT: Record<PlazaActionErrorCode, string> = {
   TOO_FAST: "조금만 천천히 눌러 주세요",
   NO_TARGET: "지금 광장에 없는 분이에요",
   EMPTY: "보낼 내용을 입력해 주세요",
+  CHAT_CONNECTING: "채팅에 연결하는 중이에요. 잠시 뒤 다시 보내 주세요",
 };
 
 export default function HomePage() {

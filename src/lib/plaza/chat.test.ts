@@ -8,6 +8,7 @@ import {
   CHAT_MAX_LENGTH,
   CHAT_SEND_INTERVAL_MS,
   CAMPFIRE_RETRY_MS,
+  MAX_PENDING_CHATS,
   PlazaChatController,
   normalizeChatText,
   parseChatPayload,
@@ -18,7 +19,7 @@ import { PlazaActionError } from "./presenceController";
 import { FakeChannel, Sim, type Client } from "./testing/fakeRealtime";
 
 function withChat(sim: Sim, client: Client) {
-  const box: { chats: PlazaChat[] } = { chats: [] };
+  const box: { chats: PlazaChat[]; ready: boolean } = { chats: [], ready: false };
   let seq = 0;
   let channelSeq = 0;
   const chat = new PlazaChatController(
@@ -39,6 +40,7 @@ function withChat(sim: Sim, client: Client) {
       newId: () => `${client.userId}-chat-${++seq}`,
     },
     (c) => (box.chats = c),
+    (r) => (box.ready = r),
   );
   client.listeners.add((s) => chat.update(s));
   chat.start();
@@ -226,11 +228,67 @@ test("광장은 멀쩡하고 모닥불 채널만 끊겨도 2초 뒤 혼자 다�
   const bFire = [...sim.serverFor("campfire:main").channels].find((ch) => ch.key.startsWith("b-fire"))!;
   bFire.fail();
   assert.equal(campfireCount(sim), 1);
-  assert.equal(code(() => cb.chat.send("지금은?")), "NOT_READY");
+  assert.equal(code(() => cb.chat.send("지금은?")), "CHAT_CONNECTING");
   await sim.clock.advance(CAMPFIRE_RETRY_MS + 500);
   assert.equal(campfireCount(sim), 2);
 
   ca.chat.send("다시 들려?");
   await sim.clock.advance(500);
   assert.equal(cb.box.chats.at(-1)?.text, "다시 들려?");
+});
+
+test("앉은 직후 모닥불 채널에 붙는 중: 보내면 CHAT_CONNECTING, 남의 채팅은 신호로라도 받음, 붙으면 ready", async () => {
+  const sim = new Sim(12);
+  const a = sim.join("a");
+  const b = sim.join("b");
+  const ca = withChat(sim, a);
+  const cb = withChat(sim, b);
+  await sim.clock.advance(3_000);
+  a.controller.claimBench("bench-1");
+  await sim.clock.advance(2_000);
+  assert.equal(ca.box.ready, true);
+
+  // b가 네트워크가 느려 모닥불 채널 붙기가 늦어지는 상황
+  b.controller.claimBench("bench-2");
+  await sim.clock.advance(1_000);
+  b.net.down = true;
+  // 광장은 이미 b가 벤치에 앉은 상태, b의 모닥불 채널은 아직 붙는 중이 되도록 다시 열게 함
+  const bFire = [...sim.serverFor("campfire:main").channels].find((ch) => ch.key.startsWith("b-fire"));
+  bFire?.fail();
+  assert.equal(cb.box.ready, false);
+  assert.equal(code(() => cb.chat.send("나 왔어")), "CHAT_CONNECTING");
+
+  // 2초 뒤 다시 여는 중 (네트워크가 느려 아직 SUBSCRIBED 전)
+  await sim.clock.advance(CAMPFIRE_RETRY_MS + 100);
+  ca.chat.send("어서 와");
+  await sim.clock.advance(500);
+  assert.deepEqual(cb.box.chats.at(-1), { id: "b-chat-1", userId: "a", text: null }, "붙는 중엔 신호로 받음");
+
+  b.net.down = false;
+  await sim.clock.advance(15_000);
+  assert.equal(cb.box.ready, true);
+  assert.equal(code(() => cb.chat.send("이제 됐다")), null);
+});
+
+test("쌓인 채팅이 가득 차도 내가 보낸 말풍선은 항상 들어감", async () => {
+  const sim = new Sim(14);
+  const a = sim.join("a");
+  const ca = withChat(sim, a);
+  // 벤치 8개: a는 bench-1, 나머지 7명은 bench-2~8
+  const others = Array.from({ length: 7 }, (_, i) => {
+    const c = sim.join(`s${i}`);
+    return { c, chat: withChat(sim, c).chat, bench: `bench-${i + 2}` as const };
+  });
+  await sim.clock.advance(5_000);
+  a.controller.claimBench("bench-1");
+  for (const o of others) o.c.controller.claimBench(o.bench);
+  await sim.clock.advance(3_000);
+  for (let round = 0; ca.box.chats.length < MAX_PENDING_CHATS && round < 10; round++) {
+    for (const o of others) o.chat.send(`채팅 ${round}`);
+    await sim.clock.advance(CHAT_SEND_INTERVAL_MS + 100);
+  }
+  assert.equal(ca.box.chats.length, MAX_PENDING_CHATS);
+  ca.chat.send("내 말");
+  assert.equal(ca.box.chats.length, MAX_PENDING_CHATS + 1);
+  assert.equal(ca.box.chats.at(-1)?.text, "내 말");
 });
