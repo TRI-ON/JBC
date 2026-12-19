@@ -68,6 +68,14 @@ export default function ClassroomBoard({
       className="classroom-cursor chalk-font relative min-h-dvh overflow-hidden bg-[#0d1512] lg:h-dvh lg:min-h-0 lg:[container-type:size]"
       style={layoutVars}
     >
+      {/* 분필선 테두리용 SVG 필터: 한 번만 정의하고 .chalk-border::before 에서만 사용 (글씨에는 쓰지 않음) */}
+      <svg width="0" height="0" aria-hidden="true" focusable="false" className="absolute">
+        <filter id="chalk-rough" x="-5%" y="-5%" width="110%" height="110%">
+          <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="4" result="noise" />
+          <feDisplacementMap in="SourceGraphic" in2="noise" scale="2.2" xChannelSelector="R" yChannelSelector="G" />
+        </filter>
+      </svg>
+
       {/* 폰: 뒤에 흐린 교실 사진 */}
       <img
         src={CLASSROOM_BACKGROUND.src}

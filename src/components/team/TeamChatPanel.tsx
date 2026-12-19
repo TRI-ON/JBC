@@ -135,7 +135,7 @@ export default function TeamChatPanel({
                   className={`max-w-[75%] rounded-2xl px-3.5 py-2 text-sm break-words lg:text-base ${
                     isMine
                       ? "bg-gradient-to-r from-(--login-cream) via-(--login-gold) to-(--login-gold-deep) text-[#2a1d0b]"
-                      : "border border-[#f4f1e6]/30 bg-[#f4f1e6]/[0.06]"
+                      : "chalk-border bg-[#f4f1e6]/[0.06]"
                   }`}
                 >
                   {msg.content}

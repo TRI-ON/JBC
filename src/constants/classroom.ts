@@ -25,11 +25,11 @@ export const CHALK_TEXT = "text-[#f4f1e6]";
 export const CHALK_TEXT_DIM = "text-[#f4f1e6]/65";
 
 /** 반투명 분필선 테두리 카드 */
-export const CHALK_CARD = "rounded-xl border border-[#f4f1e6]/30 bg-[#f4f1e6]/[0.04]";
+export const CHALK_CARD = "chalk-border rounded-xl bg-[#f4f1e6]/[0.04]";
 
 /** 분필선 작은 배지 */
 export const CHALK_BADGE =
-  "rounded-full border border-[#f4f1e6]/35 px-2 py-0.5 text-[11px] font-medium text-[#f4f1e6]/85 lg:text-xs";
+  "chalk-border rounded-full px-2 py-0.5 text-[11px] font-medium text-[#f4f1e6]/85 lg:text-xs";
 
 /** 주 버튼: 크림·금색 그라데이션 */
 export const CHALK_BUTTON_PRIMARY =
@@ -37,7 +37,7 @@ export const CHALK_BUTTON_PRIMARY =
 
 /** 보조 버튼: 분필선 테두리 */
 export const CHALK_BUTTON_SECONDARY =
-  "rounded-lg border border-[#f4f1e6]/40 font-medium text-[#f4f1e6] transition hover:bg-[#f4f1e6]/10 disabled:cursor-not-allowed disabled:opacity-50";
+  "chalk-border rounded-lg font-medium text-[#f4f1e6] transition hover:bg-[#f4f1e6]/10 disabled:cursor-not-allowed disabled:opacity-50";
 
 /** 입력창: 칠판 위 반투명 */
 export const CHALK_INPUT =
@@ -46,3 +46,13 @@ export const CHALK_INPUT =
 /** 오류 안내 */
 export const CHALK_ERROR =
   "rounded-lg border border-[#ffb4a8]/50 bg-[#ffb4a8]/10 px-3 py-2 text-xs text-[#ffd2ca] lg:text-sm";
+
+/** 금색 분필 테두리 + 금색 글씨 버튼 (속 채움 없음) */
+export const CHALK_BUTTON_GOLD_OUTLINE =
+  "chalk-border chalk-border-gold rounded-lg font-semibold text-(--login-gold) transition hover:bg-(--login-gold)/10 disabled:cursor-not-allowed disabled:opacity-50";
+
+/** 상태 태그: 모집중 = 노란 분필 칠, 마감 = 회색 분필 칠 */
+export const CHALK_TAG_OPEN =
+  "rounded-full bg-[#f2d56b] px-2.5 py-0.5 text-[11px] font-bold text-[#2a2410] lg:text-xs";
+export const CHALK_TAG_CLOSED =
+  "rounded-full bg-[#aeb3ad] px-2.5 py-0.5 text-[11px] font-bold text-[#222622] lg:text-xs";
