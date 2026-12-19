@@ -285,7 +285,7 @@ export default function PlazaScene({
                     aria-hidden
                     className="pointer-events-none absolute bottom-full left-1/2 mb-[0.3em] inline-flex h-7 -translate-x-1/2 items-center whitespace-nowrap rounded-lg bg-black/35 px-2.5 text-[13px] font-medium leading-none text-[#f4f1e6] opacity-0 backdrop-blur-sm transition-opacity duration-200 group-hover:opacity-100 group-focus-visible:opacity-100"
                   >
-                    여기 앉기
+                    앉기
                   </span>
                 </button>
               ),
