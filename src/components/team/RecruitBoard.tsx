@@ -135,10 +135,10 @@ export default function RecruitBoard({ currentUserId }: RecruitBoardProps) {
           <div className="flex items-center gap-2.5">
             <ChalkPersonIcon className="h-8 w-8 shrink-0 text-[#f4f1e6] lg:h-10 lg:w-10" />
             <div>
-              <h2 className="text-2xl font-bold lg:text-3xl 2xl:text-4xl">
+              <h2 className="chalk-title chalk-texture text-2xl font-bold lg:text-3xl 2xl:text-4xl">
                 팀플 모집
               </h2>
-              <ChalkUnderline className="-mt-0.5 h-3 w-full text-(--login-gold)" />
+              <ChalkUnderline className="chalk-texture -mt-0.5 h-3 w-full text-(--login-gold)" />
             </div>
           </div>
           <p

@@ -56,7 +56,7 @@ async function TeamRoomContent({ params }: TeamRoomPageProps) {
           <p className="text-xs font-semibold text-(--login-gold) lg:text-sm">
             팀플 방
           </p>
-          <h1 className="mt-0.5 text-xl font-bold break-words lg:text-2xl 2xl:text-3xl">
+          <h1 className="chalk-title chalk-texture mt-0.5 text-xl font-bold break-words lg:text-2xl 2xl:text-3xl">
             {roomTitle}
           </h1>
 

@@ -284,3 +284,20 @@ html:has(.classroom-cursor)::-webkit-scrollbar-button { display: none; width: 0;
 .chalk-font :is(input, textarea, select) {
   font-weight: 400;
 }
+
+/* ───────── 분필 질감 (칠판 큰 제목·금색 밑줄 전용) ─────────
+   노이즈 SVG를 mask-image로 씌워 글자가 분필 가루처럼 군데군데 살짝 비어 보임 (약 80% 채움).
+   더 비게 하려면 feColorMatrix 마지막 값 4.6을 낮추고, 덜 비게 하려면 높임. */
+.chalk-texture {
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' seed='7'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -6 4.6'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' seed='7'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -6 4.6'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+  -webkit-mask-size: 160px 160px;
+  mask-size: 160px 160px;
+  -webkit-mask-repeat: repeat;
+  mask-repeat: repeat;
+}
+/* 큰 제목 전용: 옅은 흰 번짐 + 가장자리 살짝 거칠게(약한 필터) */
+.chalk-title {
+  text-shadow: 0 0 2px rgba(255, 255, 255, 0.35);
+  filter: url(#chalk-rough-soft);
+}
