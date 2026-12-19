@@ -113,7 +113,7 @@ export default function TeamChatPanel({
     <div
       className={`${CHALK_CARD} flex h-[60dvh] min-h-0 flex-col lg:h-full ${CHALK_TEXT}`}
     >
-      <div className="flex-1 space-y-3 overflow-y-auto overscroll-contain p-4">
+      <div className="flex-1 chalk-scroll space-y-3 overflow-y-auto overscroll-contain p-4">
         {messages.length === 0 ? (
           <p className={`text-center text-sm lg:text-base ${CHALK_TEXT_DIM}`}>
             아직 메시지가 없습니다. 첫 메시지를 남겨보세요!

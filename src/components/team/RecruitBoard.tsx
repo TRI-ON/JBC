@@ -128,7 +128,7 @@ export default function RecruitBoard({ currentUserId }: RecruitBoardProps) {
             팀원 모집 공지
           </h2>
           <p className={`mt-0.5 text-xs lg:text-sm ${CHALK_TEXT_DIM}`}>
-            인원이 차면 팀플 서버가 생성됩니다.
+            인원이 차면 팀플 방이 열려요.
           </p>
         </div>
         <button
@@ -199,7 +199,7 @@ export default function RecruitBoard({ currentUserId }: RecruitBoardProps) {
                         onClick={() => router.push(`/team/${post.room_id}`)}
                         className={`${CHALK_BUTTON_PRIMARY} px-3 py-1.5 text-xs lg:text-sm`}
                       >
-                        팀플 서버 입장
+                        팀플 방 입장
                       </button>
                     ) : (
                       <span className={`text-xs lg:text-sm ${CHALK_TEXT_DIM}`}>

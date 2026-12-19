@@ -87,7 +87,7 @@ export default function ClassroomBoard({
           className="absolute inset-0 hidden h-full w-full select-none lg:block"
         />
         {/* 칠판: 폰은 칠판색 카드 + 얇고 진한 나무 테두리, 큰 화면은 이미지 속 칠판 영역 (넘치면 칠판 안에서만 스크롤) */}
-        <div className="rounded-lg border-4 border-[#3b2414] bg-[#1f3b2f] p-4 text-sm text-[#f4f1e6] shadow-[inset_0_0_0_1px_rgba(0,0,0,0.4),0_6px_20px_rgba(0,0,0,0.55)] lg:absolute lg:top-(--board-top) lg:left-(--board-left) lg:h-(--board-h) lg:w-(--board-w) lg:overflow-y-auto lg:overscroll-contain lg:rounded-none lg:border-0 lg:bg-transparent lg:p-[1.5%] lg:text-base lg:shadow-none lg:[scrollbar-color:rgba(244,241,230,0.4)_transparent] 2xl:text-lg">
+        <div className="rounded-lg border-4 border-[#3b2414] bg-[#1f3b2f] p-4 text-sm text-[#f4f1e6] shadow-[inset_0_0_0_1px_rgba(0,0,0,0.4),0_6px_20px_rgba(0,0,0,0.55)] lg:absolute lg:top-(--board-top) lg:left-(--board-left) lg:h-(--board-h) lg:w-(--board-w) lg:overflow-y-auto lg:overscroll-contain lg:rounded-none lg:border-0 lg:bg-transparent lg:p-[1.5%] lg:text-base lg:shadow-none chalk-scroll 2xl:text-lg">
           {children}
         </div>
       </div>

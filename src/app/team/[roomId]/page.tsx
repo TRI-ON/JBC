@@ -52,9 +52,9 @@ async function TeamRoomContent({ params }: TeamRoomPageProps) {
   return (
     <ClassroomBoard backLabel="‹ 모집판으로" backHref="/recruit">
       <div className="grid gap-4 lg:h-full lg:grid-cols-[minmax(12rem,30%)_1fr] lg:gap-6">
-        <aside className={`${CHALK_CARD} flex min-h-0 flex-col p-4 lg:overflow-y-auto`}>
+        <aside className={`${CHALK_CARD} flex min-h-0 flex-col p-4 chalk-scroll lg:overflow-y-auto`}>
           <p className="text-xs font-semibold tracking-wide text-(--login-gold) lg:text-sm">
-            팀플 서버
+            팀플 방
           </p>
           <h1 className="mt-0.5 text-xl font-bold break-words lg:text-2xl 2xl:text-3xl">
             {roomTitle}
@@ -101,7 +101,7 @@ export default function TeamRoomPage({ params }: TeamRoomPageProps) {
       fallback={
         <ClassroomBoard backLabel="‹ 모집판으로" backHref="/recruit">
           <p className={`text-sm lg:text-base ${CHALK_TEXT_DIM}`}>
-            팀플 서버를 불러오는 중...
+            팀플 방을 불러오는 중...
           </p>
         </ClassroomBoard>
       }
