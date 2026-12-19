@@ -6,6 +6,7 @@ export interface RecruitPost {
   author_id: string;
   team_name: string;
   project_title: string;
+  summary: string | null;
   capacity: number;
   status: RecruitStatus;
   room_id: string | null;

@@ -148,7 +148,7 @@ export default function RecruitBoard({ currentUserId }: RecruitBoardProps) {
                 key={post.id}
                 className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-neutral-200 p-3.5"
               >
-                <div>
+                <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2">
                     <span className="font-semibold text-sm text-neutral-900">
                       {post.team_name}
@@ -163,6 +163,11 @@ export default function RecruitBoard({ currentUserId }: RecruitBoardProps) {
                   <p className="mt-0.5 text-xs text-neutral-600">
                     {post.project_title}
                   </p>
+                  {post.summary && (
+                    <p className="mt-0.5 truncate text-xs text-neutral-500">
+                      {post.summary}
+                    </p>
+                  )}
                   <p className="mt-0.5 text-[11px] text-neutral-400">
                     작성자: {post.author_nickname ?? "익명"}
                     {post.author_department ? ` · ${post.author_department}` : ""}

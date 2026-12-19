@@ -51,9 +51,7 @@ export async function fetchRecruitPostsWithMeta(
 
   if (profilesError) throw profilesError;
 
-  const profileMap = new Map(
-    (profiles ?? []).map((p) => [p.id, p])
-  );
+  const profileMap = new Map((profiles ?? []).map((p) => [p.id, p]));
 
   const memberMap = new Map<string, string[]>();
   for (const m of memberRows) {
@@ -63,7 +61,9 @@ export async function fetchRecruitPostsWithMeta(
   }
 
   return postRows.map((post) => {
-    const ids = Array.from(new Set([post.author_id, ...(memberMap.get(post.id) ?? [])]));
+    const ids = Array.from(
+      new Set([post.author_id, ...(memberMap.get(post.id) ?? [])])
+    );
     const author = profileMap.get(post.author_id);
     return {
       ...post,
@@ -81,14 +81,21 @@ export async function createRecruitPost(
     authorId: string;
     teamName: string;
     projectTitle: string;
+    summary?: string | null;
     capacity: number;
   }
 ): Promise<RecruitPost> {
+  const trimmedSummary = input.summary?.trim() ?? "";
+  if (Array.from(trimmedSummary).length > 20) {
+    throw new Error("한 줄 설명은 20자 이내로 입력해 주세요.");
+  }
+
   const { data, error } = await table(supabase, "recruit_posts")
     .insert({
       author_id: input.authorId,
       team_name: input.teamName.trim(),
       project_title: input.projectTitle.trim(),
+      summary: trimmedSummary || null,
       capacity: input.capacity,
       status: "open",
       room_id: null,
@@ -171,7 +178,7 @@ export async function confirmRecruitAndCreateRoom(
   const { data: roomData, error: roomError } = await table(supabase, ROOMS_TABLE)
     .insert({
       name: `${post.team_name} · ${post.project_title}`,
-      type: "team", // DB CHECK 제약이 있다면 허용된 값으로 맞추기
+      type: "team",
       created_by: post.author_id,
     })
     .select("*")
@@ -204,7 +211,6 @@ export async function confirmRecruitAndCreateRoom(
 
   if (updateError) throw updateError;
 
-  // 동시 확정 경합이 발생해 이미 다른 room_id가 연결된 경우 방금 만든 방 정리 시도
   if (!updated) {
     const { data: latest } = await table(supabase, "recruit_posts")
       .select("room_id")
