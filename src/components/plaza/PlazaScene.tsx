@@ -8,6 +8,7 @@ import {
   type CSSProperties,
 } from "react";
 import Image from "next/image";
+import Link from "next/link";
 import {
   BACKGROUND_BRIGHTNESS,
   CHEER_COOLDOWN_MS,
@@ -25,10 +26,13 @@ import {
   VIGNETTE_STRENGTH,
   PLAZA_CAMPFIRE,
   PLAZA_STATUS_OPTIONS,
+  PLAZA_RECRUIT_PIN,
 } from "@/constants/plaza";
 import { SEATS, type Seat } from "@/constants/seats";
 import type { PlazaChat } from "@/hooks/usePlazaPresence";
 import type { PlazaCheer, PlazaStatus, PlazaUser } from "@/types/plaza";
+import { CORNER_BUTTON } from "@/constants/ui";
+import { RecruitLabel } from "./PlazaTopBar";
 import PlazaCharacter from "./PlazaCharacter";
 import PlazaCheerToast from "./PlazaCheerToast";
 import { useCheerToast } from "./useCheerToast";
@@ -250,7 +254,7 @@ export default function PlazaScene({
               }}
             />
           </div>
-          {/* 빈 벤치: 운동장에 있을 때만 앉기 버튼 */}
+          {/* 빈 벤치: 운동장에 있을 때만 바닥에 점선 타원(자리 표시). 누르면 앉기 */}
           {me &&
             !onBench &&
             BENCH_SEATS.filter((b) => !users.some((u) => u.seatId === b.id)).map(
@@ -258,25 +262,75 @@ export default function PlazaScene({
                 <button
                   key={bench.id}
                   type="button"
-                  aria-label="이 벤치에 앉기"
+                  aria-label="벤치에 앉기"
                   onClick={(e) => {
                     e.stopPropagation();
                     onClaimBench(bench.id);
                   }}
-                  // 앞줄 벤치는 위로, 뒷줄 벤치는 아래로 띄워서 서로 겹치지 않게
-                  className={`absolute -translate-x-1/2 ${bench.facing === "front" ? "-translate-y-full" : "translate-y-1/4"} whitespace-nowrap rounded-full px-[0.6em] py-[0.2em] font-medium text-white backdrop-blur transition hover:brightness-110`}
+                  className="group absolute -translate-x-1/2 translate-y-[calc(-50%+0.5em)] cursor-pointer outline-none"
                   style={{
                     left: `${bench.x}%`,
                     top: `${bench.y}%`,
                     fontSize: "max(11px, 0.9cqw)",
-                    background: UI_BUTTON_BG,
                     zIndex: Math.round(bench.y * 20) - 2,
                   }}
                 >
-                  앉기
+                  {/* 클릭 영역은 넉넉하게(투명), 눈에 보이는 점선은 벤치 밑에 맞게 작게 */}
+                  <span aria-hidden className="plaza-seat-hit">
+                    <span className="plaza-seat-spot" />
+                  </span>
+                  <span
+                    aria-hidden
+                    className="pointer-events-none absolute bottom-full left-1/2 mb-[0.3em] inline-flex h-7 -translate-x-1/2 items-center whitespace-nowrap rounded-lg bg-black/35 px-2.5 text-[13px] font-medium leading-none text-[#f4f1e6] opacity-0 backdrop-blur-sm transition-opacity duration-200 group-hover:opacity-100 group-focus-visible:opacity-100"
+                  >
+                    앉기
+                  </span>
                 </button>
               ),
             )}
+          {/* 위치 핀: 중부대학교 건물 입구 앞. 누르면 모집판으로 */}
+          <Link
+            href="/recruit"
+            aria-label="팀원 모집으로 가기"
+            onClick={(e) => e.stopPropagation()}
+            className="group absolute -translate-x-1/2 -translate-y-full cursor-pointer outline-none"
+              style={{
+                left: `${PLAZA_RECRUIT_PIN.x}%`,
+                top: `${PLAZA_RECRUIT_PIN.y}%`,
+                fontSize: "max(14px, 1.05cqw)",
+                zIndex: Math.round(PLAZA_RECRUIT_PIN.y * 20),
+              }}
+            >
+              {/* 호버·포커스 때 위에 뜨는 안내 */}
+              <span
+                aria-hidden
+                className={`${CORNER_BUTTON} pointer-events-none absolute bottom-full left-1/2 mb-[0.5em] -translate-x-1/2 opacity-0 transition-opacity duration-200 group-hover:opacity-100 group-focus-visible:opacity-100`}
+              >
+                <RecruitLabel />
+              </span>
+              {/* 발밑 금빛 타원 그림자 (핀이 튀어도 제자리) */}
+              <span
+                aria-hidden
+                className="absolute bottom-0 left-1/2 h-[0.5em] w-[1.6em] -translate-x-1/2 translate-y-1/2 rounded-[50%] bg-[#d9ac5c]/30 blur-[2px]"
+              />
+              {/* 물방울 핀 (위아래로 천천히 통통): 속은 반투명 어둡게+살짝 흐림, 테두리·가운데 점만 금색 */}
+              <span className="plaza-pin-bob plaza-pin relative block h-[1.7em] w-[1.3em]">
+                <span aria-hidden className="plaza-pin-blur absolute inset-0" />
+                <svg
+                  aria-hidden
+                  viewBox="0 0 24 32"
+                  className="absolute inset-0 h-full w-full overflow-visible"
+                >
+                  <path
+                    className="plaza-pin-ring"
+                    d="M12 30.5C12 30.5 2.2 19.3 2.2 11.5a9.8 9.8 0 0 1 19.6 0C21.8 19.3 12 30.5 12 30.5z"
+                    fill="rgba(20,16,30,0.45)"
+                    strokeWidth="1.8"
+                  />
+                  <circle className="plaza-pin-dot" cx="12" cy="11.5" r="3.4" />
+                </svg>
+              </span>
+            </Link>
           {users.map((user) => {
             const seat = SEAT_BY_ID.get(user.seatId);
             if (!seat) return null;
@@ -325,8 +379,8 @@ export default function PlazaScene({
         leaving={cheerToast.leaving}
       />
 
-      {/* 하단 (스크롤과 무관하게 화면 하단 고정): 벤치에 앉았을 때만 채팅 입력, 그 아래 상태 버튼 */}
-      <div className="absolute inset-x-0 bottom-0 z-[10000] flex flex-col items-center gap-2 px-3 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3">
+      {/* 하단 (스크롤과 무관하게 화면 하단 고정): 맨 아래가 채팅 입력줄(벤치에 앉았을 때만), 그 위가 상태 버튼. flex-col-reverse라 코드 순서는 그대로 */}
+      <div className="absolute inset-x-0 bottom-0 z-[10000] flex flex-col-reverse items-center gap-2 px-3 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3">
       {onBench && (
         <form
           onSubmit={(e) => {
@@ -342,12 +396,12 @@ export default function PlazaScene({
             enterKeyHint="send"
             aria-label="모닥불 채팅"
             placeholder={canChat ? "모닥불에 한마디" : "채팅에 연결하는 중…"}
-            className="min-h-11 min-w-0 flex-1 rounded-full px-4 text-base text-white placeholder:text-white/60 backdrop-blur outline-none"
+            className="min-h-11 min-w-0 flex-1 rounded-lg px-4 text-base text-white placeholder:text-white/60 backdrop-blur outline-none"
             style={{ background: UI_BUTTON_BG }}
           />
           <button
             type="submit"
-            className="min-h-11 shrink-0 rounded-full px-4 font-medium"
+            className="min-h-11 shrink-0 rounded-lg px-4 font-medium"
             style={{ background: UI_ACCENT, color: UI_ACCENT_TEXT }}
           >
             보내기
@@ -355,7 +409,7 @@ export default function PlazaScene({
           <button
             type="button"
             onClick={onStandUp}
-            className="min-h-11 shrink-0 rounded-full px-3 font-medium text-white backdrop-blur"
+            className="min-h-11 shrink-0 rounded-lg px-3 font-medium text-white backdrop-blur"
             style={{ background: UI_BUTTON_BG }}
           >
             일어나기
@@ -373,8 +427,10 @@ export default function PlazaScene({
               onClick={() => onStatusChange(opt.value)}
               className="flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-full px-4 py-2.5 text-base max-[389px]:px-3 max-[389px]:text-[15px] max-[339px]:gap-1 max-[339px]:px-2 max-[339px]:text-[clamp(11px,4.2vw,15px)] font-medium text-white backdrop-blur transition hover:brightness-110"
               style={{
-                background: active ? UI_ACCENT : UI_BUTTON_BG,
-                color: active ? UI_ACCENT_TEXT : undefined,
+                background: UI_BUTTON_BG,
+                // 선택된 상태: 금색 테두리(안쪽 선, 크기 변화 없음) + 금색 글씨
+                color: active ? "#f3d79a" : undefined,
+                boxShadow: active ? "inset 0 0 0 1.5px #f3d79a" : undefined,
               }}
             >
               <span aria-hidden>{opt.icon}</span>

@@ -370,3 +370,134 @@ html:has(.classroom-cursor)::-webkit-scrollbar-button { display: none; width: 0;
   filter: url(#chalk-rough-faint);
   pointer-events: none;
 }
+
+/* ───────── 광장 위치 핀: 위아래로 천천히 통통 (움직임 줄이기 설정이면 멈춤) ───────── */
+@keyframes plaza-pin-bob {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-0.35em);
+  }
+}
+.plaza-pin-bob {
+  animation: plaza-pin-bob 2.4s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .plaza-pin-bob {
+    animation: none;
+  }
+}
+
+/* ───────── 빈 벤치 자리 표시: 연한 크림색 점선 타원 (투명도 0.5, 선 2px) ─────────
+   Tailwind 임의값 대신 일반 CSS로 둬서 어떤 환경에서도 항상 그려지게 함. 호버·포커스는 부모 버튼(.group) 기준 */
+/* 클릭 영역 = 보이는 빛과 같은 크기 (이웃 벤치와 겹쳐 잘못 눌리지 않게). 빛은 벤치 다리 쪽 바닥이라 버튼 전체를 0.5em 아래로 (PlazaScene) */
+.plaza-seat-hit {
+  position: relative;
+  display: block;
+  width: 3.3cqw;
+  height: 1.15cqw;
+  min-width: 30px;
+  min-height: 14px;
+}
+/* 빈 벤치 자리 표시: 테두리 없는 부드러운 금빛 (가운데 밝고 가장자리로 투명). 크기는 벤치 바로 밑.
+   평소 투명도 0.35~0.55를 3초 주기로 숨 쉬듯 오가고, 호버·포커스 때 0.8. 움직임 줄이기 설정이면 고정 0.45 */
+.plaza-seat-spot {
+  position: absolute;
+  inset: 0;
+  box-sizing: border-box;
+  border-radius: 50%;
+  background: radial-gradient(
+    closest-side,
+    rgba(255, 224, 140, 1) 0%,
+    rgba(255, 214, 120, 0.8) 50%,
+    rgba(255, 214, 120, 0) 100%
+  );
+  mix-blend-mode: screen;
+  opacity: 0.35;
+  animation: plaza-seat-breathe 3s ease-in-out infinite;
+  transition: opacity 0.2s;
+}
+@keyframes plaza-seat-breathe {
+  0%,
+  100% {
+    opacity: 0.35;
+  }
+  50% {
+    opacity: 0.55;
+  }
+}
+.group:hover .plaza-seat-spot,
+.group:focus-visible .plaza-seat-spot {
+  animation: none;
+  opacity: 0.8;
+}
+@media (prefers-reduced-motion: reduce) {
+  .plaza-seat-spot {
+    animation: none;
+    opacity: 0.45;
+  }
+}
+
+/* ───────── 위치 핀 색: 속은 반투명 어둡게(+살짝 흐림), 테두리·가운데 점만 금색 ───────── */
+.plaza-pin {
+  filter: drop-shadow(0 0 3px rgba(243, 215, 154, 0.3));
+  transition: filter 0.2s;
+}
+.plaza-pin-blur {
+  backdrop-filter: blur(2px);
+  -webkit-backdrop-filter: blur(2px);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 32'%3E%3Cpath d='M12 30.5C12 30.5 2.2 19.3 2.2 11.5a9.8 9.8 0 0 1 19.6 0C21.8 19.3 12 30.5 12 30.5z'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 32'%3E%3Cpath d='M12 30.5C12 30.5 2.2 19.3 2.2 11.5a9.8 9.8 0 0 1 19.6 0C21.8 19.3 12 30.5 12 30.5z'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+}
+.plaza-pin-ring {
+  stroke: #f3d79a;
+  transition: stroke 0.2s;
+}
+.plaza-pin-dot {
+  fill: #f3d79a;
+  transition: fill 0.2s;
+}
+.group:hover .plaza-pin,
+.group:focus-visible .plaza-pin {
+  filter: drop-shadow(0 0 5px rgba(243, 215, 154, 0.55));
+}
+.group:hover .plaza-pin-ring,
+.group:focus-visible .plaza-pin-ring {
+  stroke: #fff3d6;
+}
+.group:hover .plaza-pin-dot,
+.group:focus-visible .plaza-pin-dot {
+  fill: #fff3d6;
+}
+
+/* ───────── 광장 안내 토스트: 배경·테두리 없이 글씨만 (은은한 어두운 그림자), 0.2초 페이드 ─────────
+   표시 시간(--note-ms)은 page.tsx의 TOAST_MS와 같은 값. 시간 끝 0.2초 동안 사라지는 연출만 CSS로 */
+.plaza-note {
+  text-shadow:
+    0 1px 3px rgba(0, 0, 0, 0.7),
+    0 0 8px rgba(0, 0, 0, 0.45);
+  animation: plaza-note-life var(--note-ms, 2500ms) linear both;
+}
+@keyframes plaza-note-life {
+  0% {
+    opacity: 0;
+  }
+  /* 0.2초 페이드 인 */
+  8% {
+    opacity: 1;
+  }
+  /* 끝나기 0.2초 전부터 페이드 아웃 */
+  92% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .plaza-note {
+    animation: none;
+  }
+}

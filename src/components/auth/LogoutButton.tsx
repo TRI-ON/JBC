@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import { CORNER_BUTTON } from "@/constants/ui";
 
 interface LogoutButtonProps {
   className?: string;
@@ -181,20 +182,21 @@ export default function LogoutButton({
           setOpen(true);
         }}
         aria-label="나가기 (로그아웃)"
-        className={`inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-[#12101d]/85 px-4 py-1.5 text-xs font-medium text-[#f3e5c2] backdrop-blur-sm transition hover:border-white/30 hover:bg-[#1b1729] active:scale-[0.98] ${className}`}
+        className={`${CORNER_BUTTON} active:scale-[0.98] ${className}`}
       >
         <svg
           aria-hidden="true"
           viewBox="0 0 24 24"
-          className="h-3.5 w-3.5 text-[#e4c47d]"
+          className="h-[18px] w-[18px] lg:h-5 lg:w-5"
           fill="none"
           stroke="currentColor"
           strokeWidth="2"
           strokeLinecap="round"
           strokeLinejoin="round"
         >
-          <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
-          <path d="M3 3v5h5" />
+          <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+          <path d="M16 17l5-5-5-5" />
+          <path d="M21 12H9" />
         </svg>
         <span>나가기</span>
       </button>
