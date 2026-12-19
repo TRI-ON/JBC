@@ -36,7 +36,7 @@ export const LOGIN_SIGNUP_BOTTOM_GAP_LG = 72;
 export const LOGIN_BLOCK_HEIGHT = { tall: 564, compact: 464 } as const;
 export const SIGNUP_BLOCK_HEIGHT = { tall: 822, compact: 675 } as const;
 /** 큰 화면(lg 이상)에서 카드 중심의 가로 위치 (%, 50 = 정가운데, 클수록 오른쪽). 위쪽 제목도 같이 움직임. 폰은 항상 정가운데 */
-export const LOGIN_CARD_CENTER_X_LG = 60;
+export const LOGIN_CARD_CENTER_X_LG = 57;
 
 // ─────────────── 반복해서 쓰는 Tailwind 클래스 (전체 문자열이어야 Tailwind가 인식함) ───────────────
 // 색은 globals.css의 --login-cream / --login-gold / --login-gold-deep 변수를 씀
