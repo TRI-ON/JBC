@@ -13,6 +13,7 @@ import {
 import { createClient } from "@/lib/supabase/client";
 import type { Seat } from "@/constants/seats";
 import type { PlazaStatus } from "@/types/plaza";
+import LogoutButton from "@/components/auth/LogoutButton";
 
 /** 광장 서버 ID (채널 server:main) */
 const SERVER_ID = "main";
@@ -187,6 +188,13 @@ export default function HomePage() {
           팀원 모집
         </button>
       </div>
+
+      {/* 나가기 (우상단) */}
+      {!overlay && (
+        <div className="absolute right-3 top-[max(0.75rem,env(safe-area-inset-top))] z-[10000]">
+          <LogoutButton />
+        </div>
+      )}
 
       {/* 안내 토스트: 하단 상태 버튼(앉아 있으면 채팅 입력창) 바로 위 */}
       {toast && (
