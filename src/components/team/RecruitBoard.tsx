@@ -233,7 +233,7 @@ export default function RecruitBoard({ currentUserId }: RecruitBoardProps) {
                   </p>
                 </div>
                 <div className="flex shrink-0 items-center gap-2">
-                  {isAuthor && (
+                  {isAuthor && post.status === "open" && (
                     <button
                       type="button"
                       aria-label="모집글 삭제"
