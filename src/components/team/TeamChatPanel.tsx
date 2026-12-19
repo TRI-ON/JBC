@@ -42,6 +42,13 @@ export default function TeamChatPanel({
       .channel(`team:${roomId}`)
       .on("broadcast", { event: "chat" }, ({ payload }) => {
         const incoming = payload as TeamMessage;
+        if (
+          typeof incoming?.id !== "string" ||
+          typeof incoming.sender_id !== "string" ||
+          typeof incoming.content !== "string"
+        ) {
+          return;
+        }
         setMessages((prev) => {
           if (prev.some((m) => m.id === incoming.id)) return prev;
           return [...prev, incoming];

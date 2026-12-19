@@ -31,11 +31,14 @@ export default function RecruitModal({
 
   const [teamName, setTeamName] = useState("");
   const [projectTitle, setProjectTitle] = useState("");
+  const [summary, setSummary] = useState("");
   const [capacity, setCapacity] = useState(4);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   if (!open) return null;
+
+  const summaryLength = Array.from(summary).length;
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -46,16 +49,23 @@ export default function RecruitModal({
       return;
     }
 
+    if (Array.from(summary.trim()).length > 20) {
+      setError("한 줄 설명은 20자 이내로 입력해 주세요.");
+      return;
+    }
+
     setSubmitting(true);
     try {
       const created = await createRecruitPost(supabase, {
         authorId,
         teamName,
         projectTitle,
+        summary: summary.trim() || null,
         capacity,
       });
       setTeamName("");
       setProjectTitle("");
+      setSummary("");
       setCapacity(4);
       onCreated?.(created);
       onClose();
@@ -121,6 +131,25 @@ export default function RecruitModal({
           </div>
 
           <div>
+          <div>
+            <div className="flex items-center justify-between">
+              <label className="block text-sm font-medium lg:text-base">
+                한 줄 설명 (20자 이내)
+              </label>
+              <span className={`text-xs lg:text-sm ${CHALK_TEXT_DIM}`}>
+                {summaryLength}/20
+              </span>
+            </div>
+            <input
+              type="text"
+              maxLength={20}
+              value={summary}
+              onChange={(e) => setSummary(e.target.value)}
+              placeholder="예: 주 2회 도서관 스터디"
+              className={`mt-1 ${CHALK_INPUT}`}
+            />
+          </div>
+
             <label className="block text-sm font-medium lg:text-base">
               모집 인원 (작성자 포함)
             </label>

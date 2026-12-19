@@ -157,7 +157,7 @@ export default function RecruitBoard({ currentUserId }: RecruitBoardProps) {
                 key={post.id}
                 className={`${CHALK_CARD} flex flex-wrap items-center justify-between gap-3 p-3.5 lg:p-4`}
               >
-                <div className="min-w-0">
+                <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="text-base font-semibold lg:text-lg">
                       {post.team_name}
@@ -174,6 +174,11 @@ export default function RecruitBoard({ currentUserId }: RecruitBoardProps) {
                   <p className="mt-1 text-sm lg:text-base">
                     {post.project_title}
                   </p>
+                  {post.summary && (
+                    <p className={`mt-0.5 truncate text-xs lg:text-sm ${CHALK_TEXT_DIM}`}>
+                      {post.summary}
+                    </p>
+                  )}
                   <p className={`mt-0.5 text-xs lg:text-sm ${CHALK_TEXT_DIM}`}>
                     작성자: {post.author_nickname ?? "익명"}
                     {post.author_department ? ` · ${post.author_department}` : ""}
