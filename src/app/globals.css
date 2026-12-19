@@ -370,3 +370,22 @@ html:has(.classroom-cursor)::-webkit-scrollbar-button { display: none; width: 0;
   filter: url(#chalk-rough-faint);
   pointer-events: none;
 }
+
+/* ───────── 광장 위치 핀: 위아래로 천천히 통통 (움직임 줄이기 설정이면 멈춤) ───────── */
+@keyframes plaza-pin-bob {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-0.35em);
+  }
+}
+.plaza-pin-bob {
+  animation: plaza-pin-bob 2.4s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .plaza-pin-bob {
+    animation: none;
+  }
+}

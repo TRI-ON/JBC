@@ -221,3 +221,6 @@ export const CHAT_MAX_LENGTH = 50;
 export const CHAT_SEND_INTERVAL_MS = 2_000;
 /** 말풍선이 떠 있는 시간 */
 export const CHAT_BUBBLE_MS = 5_000;
+
+/** 팀원 모집 핀: 중부대학교 건물 입구 앞 바닥 (배경 이미지 가로·세로 대비 %, 좌석 좌표와 같은 방식). 핀의 뾰족한 끝이 이 지점 */
+export const PLAZA_RECRUIT_PIN = { x: 84.1, y: 40.4 } as const;

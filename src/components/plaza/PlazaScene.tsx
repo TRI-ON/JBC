@@ -25,6 +25,7 @@ import {
   VIGNETTE_STRENGTH,
   PLAZA_CAMPFIRE,
   PLAZA_STATUS_OPTIONS,
+  PLAZA_RECRUIT_PIN,
 } from "@/constants/plaza";
 import { SEATS, type Seat } from "@/constants/seats";
 import type { PlazaChat } from "@/hooks/usePlazaPresence";
@@ -62,6 +63,8 @@ interface Props {
   onSendChat: (text: string) => boolean;
   /** 모닥불 채팅에 연결됨 (false면 입력창 안내 문구만 바뀜) */
   canChat: boolean;
+  /** 위치 핀(팀원 모집)을 눌렀을 때 (모집판으로 이동) */
+  onGoRecruit?: () => void;
 }
 
 const SEAT_BY_ID = new Map<string, Seat>(SEATS.map((s) => [s.id, s]));
@@ -90,6 +93,7 @@ export default function PlazaScene({
   onChatShown,
   onSendChat,
   canChat,
+  onGoRecruit,
 }: Props) {
   const me = users.find((u) => u.userId === myUserId);
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -284,6 +288,55 @@ export default function PlazaScene({
                 </button>
               ),
             )}
+          {/* 위치 핀: 중부대학교 건물 입구 앞. 누르면 모집판으로 */}
+          {onGoRecruit && (
+            <button
+              type="button"
+              aria-label="팀원 모집으로 가기"
+              onClick={(e) => {
+                e.stopPropagation();
+                onGoRecruit();
+              }}
+              className="group absolute -translate-x-1/2 -translate-y-full cursor-pointer outline-none"
+              style={{
+                left: `${PLAZA_RECRUIT_PIN.x}%`,
+                top: `${PLAZA_RECRUIT_PIN.y}%`,
+                fontSize: "max(12px, 1.05cqw)",
+                zIndex: Math.round(PLAZA_RECRUIT_PIN.y * 20),
+              }}
+            >
+              {/* 호버·포커스 때 위에 뜨는 안내 */}
+              <span
+                aria-hidden
+                className="pointer-events-none absolute bottom-full left-1/2 mb-[0.5em] -translate-x-1/2 whitespace-nowrap rounded-lg bg-black/45 px-[0.9em] py-[0.45em] text-[1.15em] font-medium text-[#f4f1e6] opacity-0 backdrop-blur-sm transition-opacity duration-200 group-hover:opacity-100 group-focus-visible:opacity-100"
+              >
+                팀원 모집 ›
+              </span>
+              {/* 발밑 금빛 타원 그림자 (핀이 튀어도 제자리) */}
+              <span
+                aria-hidden
+                className="absolute bottom-0 left-1/2 h-[0.7em] w-[2.2em] -translate-x-1/2 translate-y-1/2 rounded-[50%] bg-[#d9ac5c]/45 blur-[2px]"
+              />
+              {/* 물방울 핀 (위아래로 천천히 통통) */}
+              <svg
+                aria-hidden
+                viewBox="0 0 24 32"
+                className="plaza-pin-bob relative block h-[3.2em] w-[2.4em] overflow-visible transition duration-200 [filter:drop-shadow(0_0_5px_rgba(217,172,92,0.6))] group-hover:[filter:drop-shadow(0_0_9px_rgba(243,215,154,0.95))_brightness(1.15)] group-focus-visible:[filter:drop-shadow(0_0_9px_rgba(243,215,154,0.95))_brightness(1.15)]"
+              >
+                <defs>
+                  <linearGradient id="plaza-pin-grad" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0" stopColor="#fff3d6" />
+                    <stop offset="1" stopColor="#d9ac5c" />
+                  </linearGradient>
+                </defs>
+                <path
+                  d="M12 31C12 31 2 19.5 2 11.5a10 10 0 0 1 20 0C22 19.5 12 31 12 31z"
+                  fill="url(#plaza-pin-grad)"
+                />
+                <circle cx="12" cy="11.5" r="3.6" fill="#2a1d0c" />
+              </svg>
+            </button>
+          )}
           {users.map((user) => {
             const seat = SEAT_BY_ID.get(user.seatId);
             if (!seat) return null;
@@ -349,12 +402,12 @@ export default function PlazaScene({
             enterKeyHint="send"
             aria-label="모닥불 채팅"
             placeholder={canChat ? "모닥불에 한마디" : "채팅에 연결하는 중…"}
-            className="min-h-11 min-w-0 flex-1 rounded-full px-4 text-base text-white placeholder:text-white/60 backdrop-blur outline-none"
+            className="min-h-11 min-w-0 flex-1 rounded-lg px-4 text-base text-white placeholder:text-white/60 backdrop-blur outline-none"
             style={{ background: UI_BUTTON_BG }}
           />
           <button
             type="submit"
-            className="min-h-11 shrink-0 rounded-full px-4 font-medium"
+            className="min-h-11 shrink-0 rounded-lg px-4 font-medium"
             style={{ background: UI_ACCENT, color: UI_ACCENT_TEXT }}
           >
             보내기
@@ -362,7 +415,7 @@ export default function PlazaScene({
           <button
             type="button"
             onClick={onStandUp}
-            className="min-h-11 shrink-0 rounded-full px-3 font-medium text-white backdrop-blur"
+            className="min-h-11 shrink-0 rounded-lg px-3 font-medium text-white backdrop-blur"
             style={{ background: UI_BUTTON_BG }}
           >
             일어나기
@@ -380,8 +433,10 @@ export default function PlazaScene({
               onClick={() => onStatusChange(opt.value)}
               className="flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-full px-4 py-2.5 text-base max-[389px]:px-3 max-[389px]:text-[15px] max-[339px]:gap-1 max-[339px]:px-2 max-[339px]:text-[clamp(11px,4.2vw,15px)] font-medium text-white backdrop-blur transition hover:brightness-110"
               style={{
-                background: active ? UI_ACCENT : UI_BUTTON_BG,
-                color: active ? UI_ACCENT_TEXT : undefined,
+                background: UI_BUTTON_BG,
+                // 선택된 상태: 금색 테두리(안쪽 선, 크기 변화 없음) + 금색 글씨
+                color: active ? "#f3d79a" : undefined,
+                boxShadow: active ? "inset 0 0 0 1.5px #f3d79a" : undefined,
               }}
             >
               <span aria-hidden>{opt.icon}</span>

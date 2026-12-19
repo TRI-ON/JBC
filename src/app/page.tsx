@@ -164,6 +164,7 @@ export default function HomePage() {
         onChatShown={plaza.chatShown}
         onSendChat={handleSendChat}
         canChat={plaza.canChat}
+        onGoRecruit={() => router.push("/recruit")}
       />
 
       {/* 위쪽 모서리 버튼: 접속자 수 + 팀원 모집(왼쪽), 나가기(오른쪽) */}
