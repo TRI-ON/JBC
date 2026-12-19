@@ -277,7 +277,7 @@ export default function PlazaScene({
                 >
                   <span
                     aria-hidden
-                    className="block h-[2.6em] w-[7.2em] rounded-[50%] border-2 border-dashed border-[#fff3d6]/55 transition duration-200 group-hover:border-[#fff3d6] group-hover:bg-[#fff3d6]/10 group-hover:shadow-[0_0_14px_3px_rgba(255,243,214,0.45)] group-focus-visible:border-[#fff3d6] group-focus-visible:shadow-[0_0_14px_3px_rgba(255,243,214,0.45)]"
+                    className="block h-[2.6em] w-[7.2em] rounded-[50%] border-2 border-dashed border-[#fff3d6]/50 shadow-[0_0_5px_rgba(255,243,214,0.25),inset_0_0_0_1px_rgba(0,0,0,0.12)] transition duration-200 group-hover:border-[#fff3d6] group-hover:bg-[#fff3d6]/10 group-hover:shadow-[0_0_14px_3px_rgba(255,243,214,0.45)] group-focus-visible:border-[#fff3d6] group-focus-visible:shadow-[0_0_14px_3px_rgba(255,243,214,0.45)]"
                   />
                   <span
                     aria-hidden
@@ -301,7 +301,7 @@ export default function PlazaScene({
               style={{
                 left: `${PLAZA_RECRUIT_PIN.x}%`,
                 top: `${PLAZA_RECRUIT_PIN.y}%`,
-                fontSize: "max(12px, 1.05cqw)",
+                fontSize: "max(14px, 1.05cqw)",
                 zIndex: Math.round(PLAZA_RECRUIT_PIN.y * 20),
               }}
             >
@@ -315,18 +315,18 @@ export default function PlazaScene({
               {/* 발밑 금빛 타원 그림자 (핀이 튀어도 제자리) */}
               <span
                 aria-hidden
-                className="absolute bottom-0 left-1/2 h-[0.7em] w-[2.2em] -translate-x-1/2 translate-y-1/2 rounded-[50%] bg-[#d9ac5c]/45 blur-[2px]"
+                className="absolute bottom-0 left-1/2 h-[0.5em] w-[1.6em] -translate-x-1/2 translate-y-1/2 rounded-[50%] bg-[#d9ac5c]/55 blur-[1.5px]"
               />
               {/* 물방울 핀 (위아래로 천천히 통통) */}
               <svg
                 aria-hidden
                 viewBox="0 0 24 32"
-                className="plaza-pin-bob relative block h-[3.2em] w-[2.4em] overflow-visible transition duration-200 [filter:drop-shadow(0_0_5px_rgba(217,172,92,0.6))] group-hover:[filter:drop-shadow(0_0_9px_rgba(243,215,154,0.95))_brightness(1.15)] group-focus-visible:[filter:drop-shadow(0_0_9px_rgba(243,215,154,0.95))_brightness(1.15)]"
+                className="plaza-pin-bob relative block h-[1.7em] w-[1.3em] overflow-visible transition duration-200 [filter:drop-shadow(0_0_4px_rgba(217,172,92,0.7))] group-hover:[filter:drop-shadow(0_0_7px_rgba(243,215,154,0.95))] group-focus-visible:[filter:drop-shadow(0_0_7px_rgba(243,215,154,0.95))]"
               >
                 <defs>
                   <linearGradient id="plaza-pin-grad" x1="0" y1="0" x2="0" y2="1">
                     <stop offset="0" stopColor="#fff3d6" />
-                    <stop offset="1" stopColor="#d9ac5c" />
+                    <stop offset="0.75" stopColor="#d9ac5c" />
                   </linearGradient>
                 </defs>
                 <path

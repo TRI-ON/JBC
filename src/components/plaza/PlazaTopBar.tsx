@@ -59,7 +59,7 @@ export default function PlazaTopBar({
           <svg
             aria-hidden="true"
             viewBox="0 0 24 24"
-            className="h-[18px] w-[18px]"
+            className="h-[18px] w-[18px] lg:h-5 lg:w-5"
             fill="none"
             stroke={CORNER_GOLD}
             strokeWidth="2"

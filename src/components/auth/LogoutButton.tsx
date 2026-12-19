@@ -187,16 +187,16 @@ export default function LogoutButton({
         <svg
           aria-hidden="true"
           viewBox="0 0 24 24"
-          className="h-[18px] w-[18px] text-[#f3d79a]"
+          className="h-[18px] w-[18px] lg:h-5 lg:w-5"
           fill="none"
           stroke="currentColor"
           strokeWidth="2"
           strokeLinecap="round"
           strokeLinejoin="round"
         >
-          <path d="M14 3h5a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-5" />
-          <path d="M10 17l5-5-5-5" />
-          <path d="M15 12H3" />
+          <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+          <path d="M16 17l5-5-5-5" />
+          <path d="M21 12H9" />
         </svg>
         <span>나가기</span>
       </button>
