@@ -1,0 +1,417 @@
+/**
+ * 광장 Presence 연결 관리 (React 의존 없음). usePlazaPresence 훅이 감싸서 쓴다.
+ * 시계·타이머·난수·채널 생성을 주입받으므로 테스트에서 가짜 Realtime 서버로 돌릴 수 있다.
+ *
+ * 흐름: 구독 → 첫 sync(또는 1.5초 fallback)에서 입장 결정 → track → 매 sync마다 resolvePlaza로 판정.
+ * 모든 track은 PresenceBudget(31초 5회)을 거치고, 예산이 없으면 최신 값 하나로 합쳐 나중에 보낸다.
+ */
+import type { Seat } from "@/constants/seats";
+import type { PlazaStatus, PlazaUser } from "@/types/plaza";
+import {
+  PLAZA_CAPACITY,
+  PresenceBudget,
+  flattenPresenceState,
+  isBenchSeat,
+  pickRandomFreeSeat,
+  resolvePlaza,
+  seatForLoser,
+  type PlazaResolution,
+} from "./presence";
+
+export type PlazaConnection = "connecting" | "ready" | "full" | "replaced" | "error";
+export type PlazaNoticeKind = "BENCH_TAKEN";
+export interface PlazaNotice {
+  kind: PlazaNoticeKind;
+  /** 같은 알림이 다시 와도 화면이 새로 띄우도록 매번 바뀌는 값 */
+  id: number;
+}
+
+export type PlazaActionErrorCode = "NOT_READY" | "SEAT_TAKEN" | "NO_BENCH" | "TOO_FAST";
+export class PlazaActionError extends Error {
+  constructor(public readonly code: PlazaActionErrorCode) {
+    super(code);
+    this.name = "PlazaActionError";
+  }
+}
+
+export interface PlazaSelf {
+  userId: string;
+  nickname: string;
+  department: string | null;
+}
+
+export interface PlazaPresenceSnapshot {
+  connection: PlazaConnection;
+  users: PlazaUser[];
+  count: number;
+  capacity: number;
+  notice: PlazaNotice | null;
+}
+
+/** Supabase RealtimeChannel 중 여기서 쓰는 부분 */
+export interface PresenceChannel {
+  on(
+    type: "presence",
+    filter: { event: "sync" },
+    callback: () => void,
+  ): PresenceChannel;
+  subscribe(callback: (status: string, err?: Error) => void): PresenceChannel;
+  presenceState(): Record<string, ReadonlyArray<unknown>>;
+  track(payload: Record<string, unknown>): Promise<unknown>;
+}
+
+export interface PresenceDeps {
+  /** key = tabId 로 Presence 채널 생성 */
+  createChannel(topic: string, presenceKey: string): PresenceChannel;
+  /** 채널 닫기 (= 즉시 퇴장) */
+  removeChannel(channel: PresenceChannel): void;
+  now(): number;
+  setTimeout(fn: () => void, ms: number): unknown;
+  clearTimeout(handle: unknown): void;
+  random(): number;
+  newTabId(): string;
+}
+
+/** 빈 광장은 sync가 안 올 수 있어 구독 후 이 시간이 지나면 그냥 입장 */
+export const ENTRY_FALLBACK_MS = 1_500;
+/** 정원이 찼을 때 다시 확인하는 간격 (랜덤) */
+export const FULL_RETRY_MIN_MS = 5_000;
+export const FULL_RETRY_MAX_MS = 8_000;
+/** 자리 충돌에서 진 뒤 옮기기 전 대기 (랜덤). 즉시 옮기면 낡은 목록 때문에 연쇄 충돌이 남 */
+export const RELOCATE_MIN_MS = 80;
+export const RELOCATE_MAX_MS = 400;
+/** 사용자 버튼은 남은 예산이 이 값 이하면 거절 (충돌 정리용으로 남겨 둠) */
+export const USER_ACTION_RESERVE = 2;
+
+type Phase =
+  | "idle"
+  | "subscribing" // 구독 중, 아직 입장 결정 전
+  | "waiting" // 정원이 차서 구독만 유지하며 대기
+  | "entered" // track 보냄 (내 탭이 목록에 보이면 ready)
+  | "closed"; // replaced / error / stop
+
+export class PlazaPresenceController {
+  private readonly capacity: number;
+  private phase: Phase = "idle";
+  private snapshot: PlazaPresenceSnapshot;
+  private noticeSeq = 0;
+
+  private channel: PresenceChannel | null = null;
+  private tabId = "";
+  private joinedAt = 0;
+  private budget = new PresenceBudget();
+  /** 내가 보내려는 최신 값 (보냈거나 예산 때문에 대기 중) */
+  private mine: PlazaUser | null = null;
+  /** 예산이 없어 대기 중인 전송이 있는지 */
+  private sendTimer: unknown = null;
+  private entryTimer: unknown = null;
+  private relocateTimer: unknown = null;
+  private reconnectTimer: unknown = null;
+  /** 연결마다 증가: 닫힌 채널의 늦은 콜백 무시용 */
+  private generation = 0;
+
+  constructor(
+    private readonly serverId: string,
+    private readonly self: PlazaSelf,
+    private readonly deps: PresenceDeps,
+    private readonly onChange: (snapshot: PlazaPresenceSnapshot) => void,
+    capacity: number = PLAZA_CAPACITY,
+  ) {
+    this.capacity = capacity;
+    this.snapshot = {
+      connection: "connecting",
+      users: [],
+      count: 0,
+      capacity,
+      notice: null,
+    };
+  }
+
+  getSnapshot(): PlazaPresenceSnapshot {
+    return this.snapshot;
+  }
+
+  /** 접속 시작 (replaced / error 후 "다시 접속"에도 사용) */
+  start(): void {
+    this.closeChannel();
+    this.update({ connection: "connecting" });
+    this.open();
+  }
+
+  /** 접속 종료 (화면을 떠날 때) */
+  stop(): void {
+    this.closeChannel();
+    this.phase = "closed";
+  }
+
+  dismissNotice(): void {
+    if (this.snapshot.notice) this.update({ notice: null });
+  }
+
+  /** 벤치에 앉기. 이미 찬 벤치면 SEAT_TAKEN. 동시 클릭은 충돌 규칙으로 정리되고 진 쪽엔 BENCH_TAKEN 알림 */
+  claimBench(seatId: Seat["id"]): void {
+    const mine = this.requireReady();
+    if (!isBenchSeat(seatId)) throw new PlazaActionError("NO_BENCH");
+    if (mine.seatId === seatId) return;
+    if (this.snapshot.users.some((u) => u.seatId === seatId && u.userId !== this.self.userId)) {
+      throw new PlazaActionError("SEAT_TAKEN");
+    }
+    this.requireBudget();
+    this.setMine({ ...mine, seatId, seatedAt: this.deps.now() });
+  }
+
+  /** 벤치에서 일어나 빈 운동장 자리로 */
+  standUp(): void {
+    const mine = this.requireReady();
+    if (!isBenchSeat(mine.seatId)) throw new PlazaActionError("NO_BENCH");
+    const seatId = pickRandomFreeSeat(this.snapshot.users, this.self.userId, () => this.deps.random());
+    if (!seatId) throw new PlazaActionError("SEAT_TAKEN");
+    this.requireBudget();
+    this.setMine({ ...mine, seatId, seatedAt: this.deps.now() });
+  }
+
+  setStatus(status: PlazaStatus | null): void {
+    const mine = this.requireReady();
+    if (mine.status === status) return;
+    this.requireBudget();
+    this.setMine({ ...mine, status });
+  }
+
+  // ───────────── 내부 ─────────────
+
+  private update(patch: Partial<PlazaPresenceSnapshot>) {
+    this.snapshot = { ...this.snapshot, ...patch };
+    this.onChange(this.snapshot);
+  }
+
+  private requireReady(): PlazaUser {
+    if (this.snapshot.connection !== "ready" || !this.mine) {
+      throw new PlazaActionError("NOT_READY");
+    }
+    return this.mine;
+  }
+
+  private requireBudget() {
+    if (this.budget.remaining(this.deps.now()) <= USER_ACTION_RESERVE) {
+      throw new PlazaActionError("TOO_FAST");
+    }
+  }
+
+  private randomBetween(min: number, max: number) {
+    return min + this.deps.random() * (max - min);
+  }
+
+  private clear(handle: unknown) {
+    if (handle !== null) this.deps.clearTimeout(handle);
+  }
+
+  private open() {
+    const gen = ++this.generation;
+    this.phase = "subscribing";
+    this.tabId = this.deps.newTabId();
+    this.joinedAt = this.deps.now();
+    // 예산은 재접속해도 이어서 씀 (Supabase 한도가 연결 단위라 채널을 새로 열어도 초기화되지 않을 수 있음)
+    this.mine = null;
+
+    const channel = this.deps.createChannel(`server:${this.serverId}`, this.tabId);
+    this.channel = channel;
+    channel.on("presence", { event: "sync" }, () => {
+      if (gen === this.generation) this.onSync();
+    });
+    channel.subscribe((status) => {
+      if (gen !== this.generation) return;
+      if (status === "SUBSCRIBED") {
+        // 네트워크가 잠깐 끊겼다 자동 재접속되면 서버의 내 Presence가 비어 있을 수 있어 다시 보냄
+        if (this.phase === "entered" && this.mine) {
+          this.flush();
+          return;
+        }
+        if (this.phase === "subscribing" && this.entryTimer === null) {
+          this.entryTimer = this.deps.setTimeout(() => {
+            this.entryTimer = null;
+            if (gen === this.generation && this.phase === "subscribing") this.tryEnter();
+          }, ENTRY_FALLBACK_MS);
+        }
+      } else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT" || status === "CLOSED") {
+        // 직접 닫은 경우는 generation이 바뀌어 여기 오지 않음. Presence 한도 초과로 닫혀도 여기로 옴
+        this.closeChannel();
+        this.phase = "closed";
+        this.update({ connection: "error" });
+      }
+    });
+  }
+
+  private closeChannel() {
+    this.generation++;
+    for (const t of [this.sendTimer, this.entryTimer, this.relocateTimer, this.reconnectTimer]) {
+      this.clear(t);
+    }
+    this.sendTimer = this.entryTimer = this.relocateTimer = this.reconnectTimer = null;
+    if (this.channel) {
+      const ch = this.channel;
+      this.channel = null;
+      this.deps.removeChannel(ch);
+    }
+    this.mine = null;
+  }
+
+  private currentList(): PlazaUser[] {
+    return this.channel ? flattenPresenceState(this.channel.presenceState()) : [];
+  }
+
+  /** 입장 결정: 정원이 찼으면 대기, 아니면 자리를 골라 track */
+  private tryEnter() {
+    this.clear(this.entryTimer);
+    this.entryTimer = null;
+    const list = this.currentList();
+    const full = resolvePlaza(list, this.capacity);
+    // 내 다른 탭이 이미 정원 안이면 이 탭이 그 자리를 대체 (중복 접속은 새 연결 유지)
+    const prev = this.newestOwnTab(list);
+    const ownShown = full.users.find((u) => u.userId === this.self.userId);
+    const alreadyAdmitted = ownShown !== undefined;
+    // 정원·빈자리는 내 계정을 뺀 목록으로 판단
+    const others = resolvePlaza(
+      list.filter((u) => u.userId !== this.self.userId),
+      this.capacity,
+    );
+    const hasRoom = alreadyAdmitted || others.admittedCount < this.capacity;
+    // 옛 탭 자리가 충돌 없이 보이고 있으면 자리·앉은 시각을 그대로 이어받음
+    const inherit =
+      prev !== null &&
+      ownShown !== undefined &&
+      ownShown.tabId === prev.tabId &&
+      ownShown.seatId === prev.seatId;
+    const seatId = !hasRoom
+      ? null
+      : inherit
+        ? prev.seatId
+        : pickRandomFreeSeat(others.users, this.self.userId, () => this.deps.random());
+
+    if (!seatId) {
+      this.phase = "waiting";
+      this.update({ connection: "full" });
+      this.scheduleRetryEntry();
+      return;
+    }
+
+    this.phase = "entered";
+    this.setMine({
+      userId: this.self.userId,
+      nickname: this.self.nickname,
+      department: this.self.department,
+      seatId,
+      status: prev ? prev.status : null,
+      joinedAt: this.joinedAt,
+      seatedAt: inherit ? prev.seatedAt : this.deps.now(),
+      tabId: this.tabId,
+    });
+    if (this.snapshot.connection !== "connecting") this.update({ connection: "connecting" });
+  }
+
+  /** 다른 탭에서 이미 접속 중이면 그 자리·상태를 이어받음 (새 연결 유지 정책) */
+  private newestOwnTab(list: PlazaUser[]): PlazaUser | null {
+    let best: PlazaUser | null = null;
+    for (const u of list) {
+      if (u.userId !== this.self.userId || u.tabId === this.tabId) continue;
+      if (!best || u.joinedAt > best.joinedAt || (u.joinedAt === best.joinedAt && u.tabId > best.tabId)) {
+        best = u;
+      }
+    }
+    return best;
+  }
+
+  private scheduleRetryEntry() {
+    this.clear(this.reconnectTimer);
+    const gen = this.generation;
+    this.reconnectTimer = this.deps.setTimeout(() => {
+      this.reconnectTimer = null;
+      if (gen === this.generation && this.phase === "waiting") this.tryEnter();
+    }, this.randomBetween(FULL_RETRY_MIN_MS, FULL_RETRY_MAX_MS));
+  }
+
+  private onSync() {
+    if (this.phase === "subscribing") {
+      this.tryEnter();
+      // 입장했으면 아래 판정도 이어서 (내 탭은 아직 목록에 없을 수 있음)
+    }
+    const list = this.currentList();
+    const res = resolvePlaza(list, this.capacity);
+    this.update({ users: res.users, count: res.admittedCount });
+    if (this.phase !== "entered") return;
+
+    const reflected = list.find((u) => u.tabId === this.tabId);
+    if (!reflected) return;
+
+    if (res.replacedTabIds.includes(this.tabId)) {
+      this.closeChannel();
+      this.phase = "closed";
+      this.update({ connection: "replaced" });
+      return;
+    }
+    if (res.overCapacityUserIds.includes(this.self.userId)) {
+      // 채널을 닫아 즉시 퇴장하고, 잠시 뒤 새 연결로 다시 시도 (새 joinedAt → 뒤 순번)
+      this.closeChannel();
+      this.phase = "waiting";
+      this.update({ connection: "full" });
+      const gen = this.generation;
+      this.reconnectTimer = this.deps.setTimeout(() => {
+        this.reconnectTimer = null;
+        if (gen === this.generation && this.phase === "waiting") this.open();
+      }, this.randomBetween(FULL_RETRY_MIN_MS, FULL_RETRY_MAX_MS));
+      return;
+    }
+    if (this.snapshot.connection !== "ready") this.update({ connection: "ready" });
+
+    if (this.isLoser(res, reflected) && this.relocateTimer === null) {
+      const gen = this.generation;
+      this.relocateTimer = this.deps.setTimeout(() => {
+        this.relocateTimer = null;
+        if (gen === this.generation) this.relocate();
+      }, this.randomBetween(RELOCATE_MIN_MS, RELOCATE_MAX_MS));
+    }
+  }
+
+  /** 자리 충돌에서 졌는지. 내 최신 track이 목록에 반영된 뒤에만 판단 (낡은 값으로 옮기지 않게) */
+  private isLoser(res: PlazaResolution, reflected: PlazaUser): boolean {
+    const mine = this.mine;
+    if (!mine || this.sendTimer !== null) return false;
+    if (reflected.seatId !== mine.seatId || reflected.seatedAt !== mine.seatedAt) return false;
+    return res.seatLoserUserIds.includes(this.self.userId);
+  }
+
+  private relocate() {
+    if (this.phase !== "entered" || !this.mine) return;
+    const list = this.currentList();
+    const reflected = list.find((u) => u.tabId === this.tabId);
+    if (!reflected) return;
+    const res = resolvePlaza(list, this.capacity);
+    if (!this.isLoser(res, reflected)) return;
+    const seatId = seatForLoser(res, this.self.userId);
+    if (!seatId) return;
+    const lostBench = isBenchSeat(this.mine.seatId);
+    this.setMine({ ...this.mine, seatId, seatedAt: this.deps.now() });
+    if (lostBench) this.update({ notice: { kind: "BENCH_TAKEN", id: ++this.noticeSeq } });
+  }
+
+  /** 최신 값을 정하고 예산 안에서 track (없으면 합쳐서 나중에) */
+  private setMine(next: PlazaUser) {
+    this.mine = next;
+    this.flush();
+  }
+
+  private flush() {
+    if (!this.channel || !this.mine || this.sendTimer !== null) return;
+    const now = this.deps.now();
+    if (this.budget.consume(now)) {
+      void this.channel.track({ ...this.mine }).catch(() => {
+        // 전송 실패는 다음 sync/채널 상태 콜백에서 드러나므로 여기선 무시
+      });
+      return;
+    }
+    const gen = this.generation;
+    this.sendTimer = this.deps.setTimeout(() => {
+      this.sendTimer = null;
+      if (gen === this.generation) this.flush();
+    }, this.budget.msUntilSlot(now));
+  }
+}
