@@ -46,3 +46,6 @@ export const CHALK_INPUT =
 /** 오류 안내 */
 export const CHALK_ERROR =
   "rounded-lg border border-[#ffb4a8]/50 bg-[#ffb4a8]/10 px-3 py-2 text-xs text-[#ffd2ca] lg:text-sm";
+
+/** 칠판 큰 제목·팀 이름용 손글씨체 (Gaegu 700, layout.tsx에서 불러옴) */
+export const CHALK_TITLE_FONT = "font-(family-name:--font-gaegu) font-bold";

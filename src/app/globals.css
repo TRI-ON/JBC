@@ -175,9 +175,11 @@
 }
 
 /* ───────── 칠판 안 스크롤바: 얇은 반투명 분필색, 화살표 없음 ───────── */
-.chalk-scroll {
-  scrollbar-width: thin;
-  scrollbar-color: rgba(244, 241, 230, 0.35) transparent;
+@supports not selector(::-webkit-scrollbar) {
+  .chalk-scroll {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(244, 241, 230, 0.35) transparent;
+  }
 }
 .chalk-scroll::-webkit-scrollbar {
   width: 6px;
