@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import {
@@ -52,6 +52,7 @@ export default function RecruitBoard({ currentUserId }: RecruitBoardProps) {
   const [busyPostId, setBusyPostId] = useState<string | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<RecruitPostWithMeta | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const writeButtonRef = useRef<HTMLButtonElement | null>(null);
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [modalOpen, setModalOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -126,8 +127,8 @@ export default function RecruitBoard({ currentUserId }: RecruitBoardProps) {
     setDeleteError(null);
     try {
       await deleteRecruitPost(supabase, deleteTarget.id, currentUserId);
-      setDeleteTarget(null);
       await loadPosts();
+      setDeleteTarget(null);
     } catch {
       setDeleteError("삭제하지 못했어요. 다시 시도해 주세요.");
     } finally {
@@ -171,6 +172,7 @@ export default function RecruitBoard({ currentUserId }: RecruitBoardProps) {
         </div>
         <button
           type="button"
+          ref={writeButtonRef}
           onClick={() => setModalOpen(true)}
           className={`chalk-hand ${CHALK_BUTTON_GOLD_OUTLINE} px-5 py-2.5 text-sm lg:text-base`}
         >
@@ -323,6 +325,7 @@ export default function RecruitBoard({ currentUserId }: RecruitBoardProps) {
         error={deleteError}
         onCancel={() => setDeleteTarget(null)}
         onConfirm={handleDelete}
+        returnFocusFallbackRef={writeButtonRef}
       />
 
       <RecruitModal
