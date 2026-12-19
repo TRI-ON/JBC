@@ -61,7 +61,6 @@ export default function TeamChatPanel({
 
     setSending(true);
     try {
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const { data, error } = await (supabase.from(MESSAGES_TABLE as any) as any)
         .insert({
           room_id: roomId,

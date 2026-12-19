@@ -16,9 +16,7 @@ const ROOM_MEMBERS_TABLE = "room_members";
 const MESSAGES_TABLE = "messages";
 
 // database.ts에 recruit_*/rooms* 테이블 타입이 반영되기 전 임시 헬퍼
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
 const table = (supabase: AppSupabase, name: string): any =>
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   supabase.from(name as any);
 
 export async function fetchRecruitPostsWithMeta(
@@ -253,7 +251,7 @@ export async function fetchTeamRoomDetail(
     table(supabase, MESSAGES_TABLE)
       .select("*")
       .eq("room_id", roomId)
-      .order("created_at", { ascending: true })
+      .order("created_at", { ascending: false })
       .limit(200),
   ]);
 
@@ -262,7 +260,7 @@ export async function fetchTeamRoomDetail(
   if (messageError) throw messageError;
 
   const members = (memberData ?? []) as TeamMember[];
-  const messages = (messageData ?? []) as TeamMessage[];
+  const messages = [...((messageData ?? []) as TeamMessage[])].reverse();
 
   const userIds = Array.from(
     new Set([
