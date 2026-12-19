@@ -169,7 +169,7 @@ export default function RecruitModal({
                 max={12}
                 value={capacity}
                 onChange={(e) => setCapacity(Number(e.target.value) || 2)}
-                className={`${CHALK_INPUT} text-center [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none`}
+                className={`${CHALK_INPUT} !w-16 !px-1 text-center [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none`}
               />
               <button
                 type="button"
@@ -180,6 +180,7 @@ export default function RecruitModal({
               >
                 +
               </button>
+              <span className="flex items-center pl-1 text-sm lg:text-base">명</span>
             </div>
           </div>
 
