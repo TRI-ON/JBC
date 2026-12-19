@@ -26,8 +26,8 @@ interface ClassroomBoardProps {
 
 /**
  * 교실 칠판 틀.
- * - lg 이상: 교실 이미지를 화면에 꽉 채우고(cover), 칠판 영역에 children 배치
- * - lg 미만: 흐린 교실 사진 위에 칠판색 카드 + 얇고 진한 나무 테두리
+ * - wide 이상: 교실 이미지를 화면에 꽉 채우고(cover), 칠판 영역에 children 배치
+ * - wide 미만: 흐린 교실 사진 위에 칠판색 카드 + 얇고 진한 나무 테두리
  *
  * children은 한 번만 렌더링한다(실시간 구독 등이 두 번 생기지 않게).
  * 폰/큰 화면 차이는 CSS(wide:)로만 바꾼다.
@@ -105,7 +105,7 @@ export default function ClassroomBoard({
           src={CLASSROOM_BACKGROUND.src}
           alt=""
           draggable={false}
-          className="absolute inset-0 hidden h-full w-full select-none wide:block"
+          className="absolute inset-0 hidden h-full w-full object-cover select-none wide:block"
         />
         {/* 칠판: 폰은 칠판색 카드 + 얇고 진한 나무 테두리, 큰 화면은 이미지 속 칠판 영역 (넘치면 칠판 안에서만 스크롤) */}
         <div className="rounded-lg border-4 border-[#3b2414] bg-[#1f3b2f] p-4 text-sm text-[#f4f1e6] shadow-[inset_0_0_0_1px_rgba(0,0,0,0.4),0_6px_20px_rgba(0,0,0,0.55)] wide:absolute wide:top-(--board-top) wide:left-(--board-left) wide:h-(--board-h) wide:w-(--board-w) wide:overflow-y-auto wide:overscroll-contain wide:rounded-none wide:border-0 wide:bg-transparent wide:p-[1.5%] wide:text-base wide:shadow-none chalk-scroll 2xl:text-lg">

@@ -119,9 +119,12 @@ export default function TeamChatPanel({
 
   return (
     <div
-      className={`${CHALK_CARD} flex h-[60dvh] min-h-0 flex-col wide:h-full ${CHALK_TEXT}`}
+      className={`${CHALK_CARD} flex h-[60dvh] min-h-0 flex-col overflow-hidden wide:h-full wide:max-h-full ${CHALK_TEXT}`}
     >
-      <div ref={listRef} className="flex-1 chalk-scroll space-y-3 overflow-y-auto overscroll-contain p-4">
+      <div
+        ref={listRef}
+        className="min-h-0 flex-1 chalk-scroll space-y-3 overflow-y-auto overscroll-contain p-4"
+      >
         {messages.length === 0 ? (
           <p className={`text-center text-sm lg:text-base ${CHALK_TEXT_DIM}`}>
             아직 메시지가 없습니다. 첫 메시지를 남겨보세요!
@@ -140,7 +143,7 @@ export default function TeamChatPanel({
                     : msg.sender_nickname ?? "팀원"}
                 </span>
                 <div
-                  className={`max-w-[75%] rounded-2xl px-3.5 py-2 text-sm break-words lg:text-base ${
+                  className={`max-w-[75%] rounded-2xl px-3.5 py-2 text-sm [overflow-wrap:anywhere] lg:text-base ${
                     isMine
                       ? "bg-gradient-to-r from-(--login-cream) via-(--login-gold) to-(--login-gold-deep) text-[#2a1d0b]"
                       : "chalk-border bg-[#f4f1e6]/[0.06]"
@@ -156,7 +159,7 @@ export default function TeamChatPanel({
 
       <form
         onSubmit={handleSend}
-        className="flex gap-2 border-t border-dashed border-[#f4f1e6]/30 p-3"
+        className="flex shrink-0 gap-2 border-t border-dashed border-[#f4f1e6]/30 p-3"
       >
         <input
           type="text"
@@ -176,7 +179,10 @@ export default function TeamChatPanel({
       </form>
 
       {sendError && (
-        <p role="alert" className={`px-4 pb-3 text-xs lg:text-sm ${CHALK_ERROR_TEXT}`}>
+        <p
+          role="alert"
+          className={`shrink-0 px-4 pb-3 text-xs lg:text-sm ${CHALK_ERROR_TEXT}`}
+        >
           {sendError}
         </p>
       )}

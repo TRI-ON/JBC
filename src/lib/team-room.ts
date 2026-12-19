@@ -307,3 +307,63 @@ export async function fetchTeamRoomDetail(
     })),
   };
 }
+
+/**
+ * 모집글 삭제 (작성자 본인만 가능; RLS + authorId 이중 가드)
+ */
+export async function deleteRecruitPost(
+  supabase: AppSupabase,
+  postId: string,
+  authorId: string
+): Promise<void> {
+  const { error: membersError } = await table(supabase, "recruit_members")
+    .delete()
+    .eq("post_id", postId);
+  if (membersError) throw membersError;
+
+  const { error } = await table(supabase, "recruit_posts")
+    .delete()
+    .eq("id", postId)
+    .eq("author_id", authorId);
+  if (error) throw error;
+}
+
+/**
+ * 팀 탈퇴 (room_members에서 본인 행 제거)
+ */
+export async function leaveTeamRoom(
+  supabase: AppSupabase,
+  roomId: string,
+  userId: string
+): Promise<void> {
+  const { error } = await table(supabase, ROOM_MEMBERS_TABLE)
+    .delete()
+    .eq("room_id", roomId)
+    .eq("user_id", userId);
+  if (error) throw error;
+}
+
+/**
+ * 팀플 서버(방) 삭제 (생성자/방장용; FK cascade 없으면 하위 데이터 선삭제)
+ */
+export async function deleteTeamRoom(
+  supabase: AppSupabase,
+  roomId: string,
+  userId: string
+): Promise<void> {
+  const { error: msgError } = await table(supabase, MESSAGES_TABLE)
+    .delete()
+    .eq("room_id", roomId);
+  if (msgError) throw msgError;
+
+  const { error: memError } = await table(supabase, ROOM_MEMBERS_TABLE)
+    .delete()
+    .eq("room_id", roomId);
+  if (memError) throw memError;
+
+  const { error: roomError } = await table(supabase, ROOMS_TABLE)
+    .delete()
+    .eq("id", roomId)
+    .eq("created_by", userId);
+  if (roomError) throw roomError;
+}
