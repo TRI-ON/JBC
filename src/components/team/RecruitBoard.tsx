@@ -245,13 +245,9 @@ export default function RecruitBoard({ currentUserId }: RecruitBoardProps) {
                           type="button"
                           disabled={isBusy || !isFull}
                           onClick={() => handleConfirm(post)}
-                          className={`${CHALK_BUTTON_FILL} w-full px-3 py-2 text-xs leading-snug lg:text-sm`}
+                          className={`${CHALK_BUTTON_FILL} w-full px-4 py-2 text-xs lg:text-sm`}
                         >
-                          {isBusy
-                            ? "확정 중..."
-                            : isFull
-                              ? "모집 확정"
-                              : `${post.capacity - post.member_count}명 더 모이면 확정`}
+                          {isBusy ? "확정 중..." : "모집 확정"}
                         </button>
                       )}
                     </>
