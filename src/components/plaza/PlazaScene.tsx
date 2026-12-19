@@ -283,7 +283,7 @@ export default function PlazaScene({
                   </span>
                   <span
                     aria-hidden
-                    className="pointer-events-none absolute bottom-full left-1/2 -translate-x-1/2 whitespace-nowrap rounded-md bg-black/55 px-[0.6em] py-[0.15em] font-medium text-[#fff3d6] opacity-0 backdrop-blur-sm transition-opacity duration-200 group-hover:opacity-100 group-focus-visible:opacity-100"
+                    className="pointer-events-none absolute bottom-full left-1/2 mb-[0.3em] inline-flex h-7 -translate-x-1/2 items-center whitespace-nowrap rounded-lg bg-black/35 px-2.5 text-[13px] font-medium leading-none text-[#f4f1e6] opacity-0 backdrop-blur-sm transition-opacity duration-200 group-hover:opacity-100 group-focus-visible:opacity-100"
                   >
                     여기 앉기
                   </span>
@@ -386,8 +386,8 @@ export default function PlazaScene({
         leaving={cheerToast.leaving}
       />
 
-      {/* 하단 (스크롤과 무관하게 화면 하단 고정): 벤치에 앉았을 때만 채팅 입력, 그 아래 상태 버튼 */}
-      <div className="absolute inset-x-0 bottom-0 z-[10000] flex flex-col items-center gap-2 px-3 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3">
+      {/* 하단 (스크롤과 무관하게 화면 하단 고정): 맨 아래가 채팅 입력줄(벤치에 앉았을 때만), 그 위가 상태 버튼. flex-col-reverse라 코드 순서는 그대로 */}
+      <div className="absolute inset-x-0 bottom-0 z-[10000] flex flex-col-reverse items-center gap-2 px-3 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3">
       {onBench && (
         <form
           onSubmit={(e) => {

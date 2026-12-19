@@ -401,7 +401,8 @@ html:has(.classroom-cursor)::-webkit-scrollbar-button { display: none; width: 0;
   min-width: 56px;
   min-height: 36px;
 }
-/* 가로 = 벤치 길이 약 1.1배(광장 폭의 3.3%), 세로 = 그 35%. 선 1.5px, 평소 투명도 0.4 */
+/* 빈 벤치 자리 표시: 테두리 없는 부드러운 금빛 (가운데 밝고 가장자리로 투명). 크기는 벤치 바로 밑.
+   평소 투명도 0.35~0.55를 3초 주기로 숨 쉬듯 오가고, 호버·포커스 때 0.8. 움직임 줄이기 설정이면 고정 0.45 */
 .plaza-seat-spot {
   position: absolute;
   left: 50%;
@@ -412,18 +413,37 @@ html:has(.classroom-cursor)::-webkit-scrollbar-button { display: none; width: 0;
   min-width: 30px;
   min-height: 10px;
   transform: translate(-50%, -50%);
-  border: 1.5px dashed rgba(255, 243, 214, 0.4);
   border-radius: 50%;
-  transition:
-    border-color 0.2s,
-    background-color 0.2s,
-    box-shadow 0.2s;
+  background: radial-gradient(
+    closest-side,
+    rgba(255, 224, 140, 1) 0%,
+    rgba(255, 214, 120, 0.8) 50%,
+    rgba(255, 214, 120, 0) 100%
+  );
+  mix-blend-mode: screen;
+  opacity: 0.35;
+  animation: plaza-seat-breathe 3s ease-in-out infinite;
+  transition: opacity 0.2s;
+}
+@keyframes plaza-seat-breathe {
+  0%,
+  100% {
+    opacity: 0.35;
+  }
+  50% {
+    opacity: 0.55;
+  }
 }
 .group:hover .plaza-seat-spot,
 .group:focus-visible .plaza-seat-spot {
-  border-color: rgba(255, 243, 214, 0.85);
-  background-color: rgba(255, 243, 214, 0.08);
-  box-shadow: 0 0 8px 1px rgba(255, 243, 214, 0.35);
+  animation: none;
+  opacity: 0.8;
+}
+@media (prefers-reduced-motion: reduce) {
+  .plaza-seat-spot {
+    animation: none;
+    opacity: 0.45;
+  }
 }
 
 /* ───────── 위치 핀 색: 속은 반투명 어둡게(+살짝 흐림), 테두리·가운데 점만 금색 ───────── */
