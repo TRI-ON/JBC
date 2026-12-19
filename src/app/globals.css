@@ -3,6 +3,9 @@
 /* 넓고(lg, 1024px 이상) 높은(1000px 이상) 화면: 로그인 화면에서 입력창·글자 등을 한 단계 키울 때만 씀 */
 @custom-variant lg-tall (@media (width >= 64rem) and (height >= 1000px));
 
+/* 큰 화면(lg)이면서 가로가 4:3 이상으로 넓을 때만: 교실 배경 + 칠판 배치. 세로로 긴 화면은 폰과 같은 칠판 카드 */
+@custom-variant wide (@media (width >= 64rem) and (min-aspect-ratio: 4/3));
+
 /* ───────── 광장 응원 애니메이션 (시간은 constants/plaza.ts에서 CSS 변수로 전달) ───────── */
 
 @keyframes plaza-toast-in {
@@ -172,4 +175,198 @@
   transition:
     background-color 600000s 0s,
     color 600000s 0s !important;
+}
+
+/* ───────── 칠판 스크롤바: 얇은 반투명 분필색, 위아래 화살표 없음 ─────────
+   교실 화면(.classroom-cursor) 안의 모든 스크롤 영역에 적용.
+   크롬·엣지·사파리는 ::-webkit-scrollbar, 파이어폭스는 scrollbar-width.
+   (크롬은 scrollbar-width/color가 있으면 ::-webkit-scrollbar를 무시해서 화살표가 되살아나므로 파이어폭스에만 건다) */
+.classroom-cursor ::-webkit-scrollbar,
+.classroom-cursor::-webkit-scrollbar,
+.chalk-scroll::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+  background: transparent;
+}
+.classroom-cursor ::-webkit-scrollbar-track,
+.chalk-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+.classroom-cursor ::-webkit-scrollbar-thumb,
+.chalk-scroll::-webkit-scrollbar-thumb {
+  background: rgba(244, 241, 230, 0.35);
+  border-radius: 9999px;
+}
+.classroom-cursor ::-webkit-scrollbar-thumb:hover,
+.chalk-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgba(244, 241, 230, 0.55);
+}
+.classroom-cursor ::-webkit-scrollbar-button,
+.classroom-cursor ::-webkit-scrollbar-button:single-button,
+.classroom-cursor ::-webkit-scrollbar-button:start:decrement,
+.classroom-cursor ::-webkit-scrollbar-button:end:increment,
+.chalk-scroll::-webkit-scrollbar-button {
+  display: none;
+  width: 0;
+  height: 0;
+}
+.classroom-cursor ::-webkit-scrollbar-corner,
+.chalk-scroll::-webkit-scrollbar-corner {
+  background: transparent;
+}
+@supports not selector(::-webkit-scrollbar) {
+  .classroom-cursor,
+  .classroom-cursor *,
+  .chalk-scroll {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(244, 241, 230, 0.35) transparent;
+  }
+}
+/* 교실 화면에서는 페이지 자체 스크롤바(폰)도 같은 모양으로 */
+html:has(.classroom-cursor)::-webkit-scrollbar { width: 6px; background: transparent; }
+html:has(.classroom-cursor)::-webkit-scrollbar-thumb { background: rgba(244, 241, 230, 0.35); border-radius: 9999px; }
+html:has(.classroom-cursor)::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
+
+/* ───────── 교실 화면 분필 커서 (끝점 2,2). 이미지를 못 읽으면 기본 커서(auto) ───────── */
+.classroom-cursor,
+.classroom-cursor :is(*, a, button, label, summary) {
+  cursor: url("/sprites/ui/chalk-cursor.png") 2 2, auto;
+}
+/* 입력칸·글 입력 영역 안에서는 기본 text 커서 */
+.classroom-cursor :is(input:not([type="button"], [type="submit"], [type="checkbox"], [type="radio"]), textarea, [contenteditable="true"]) {
+  cursor: text;
+}
+
+/* ───────── 칠판 글꼴: Gaegu (한글 포함, @fontsource). 입력칸 안 글씨는 기존 글꼴 ───────── */
+.chalk-font {
+  font-family: "Gaegu", var(--default-font-family, ui-sans-serif, system-ui, sans-serif);
+  letter-spacing: normal;
+}
+.chalk-font :is(input, textarea, select) {
+  font-family: var(--default-font-family, ui-sans-serif, system-ui, sans-serif);
+}
+
+/* ───────── 분필선 테두리 ─────────
+   테두리만 ::before 에 그려서 SVG 필터(#chalk-rough, ClassroomBoard에 한 번 정의)를 적용한다.
+   글씨는 필터를 거치지 않아 선명하게 유지됨. 금색은 .chalk-border-gold 를 함께 붙임 */
+.chalk-border {
+  position: relative;
+  --chalk-line: rgba(244, 241, 230, 0.75);
+}
+.chalk-border-gold {
+  --chalk-line: rgba(243, 215, 154, 0.95);
+}
+.chalk-border::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 1.5px solid var(--chalk-line);
+  border-radius: inherit;
+  box-shadow: 0 0 3px var(--chalk-line);
+  filter: url(#chalk-rough);
+  pointer-events: none;
+}
+
+/* ───────── 칠판 글씨 키우기(×1.35) + 굵게(700) ─────────
+   Tailwind 글자 크기 변수를 칠판 화면 안에서만 1.35배로 덮어씀. 입력칸 안 글씨만 보통 굵기 */
+.chalk-font {
+  --text-xs: calc(0.75rem * 1.35);
+  --text-sm: calc(0.875rem * 1.35);
+  --text-base: calc(1rem * 1.35);
+  --text-lg: calc(1.125rem * 1.35);
+  --text-xl: calc(1.25rem * 1.35);
+  --text-2xl: calc(1.5rem * 1.35);
+  --text-3xl: calc(1.875rem * 1.35);
+  --text-4xl: calc(2.25rem * 1.35);
+  font-size: calc(1rem * 1.35);
+  font-weight: 700;
+}
+.chalk-font :is(*, button, label, span, p, h1, h2) {
+  font-weight: 700;
+}
+.chalk-font :is(input, textarea, select) {
+  font-weight: 400;
+}
+
+/* ───────── 분필 질감 (칠판 큰 제목·금색 밑줄 전용) ─────────
+   노이즈 SVG를 mask-image로 씌워 글자가 분필 가루처럼 군데군데 살짝 비어 보임 (약 80% 채움).
+   더 비게 하려면 feColorMatrix 마지막 값 4.6을 낮추고, 덜 비게 하려면 높임. */
+.chalk-texture {
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' seed='7'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -6 4.6'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' seed='7'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -6 4.6'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+  -webkit-mask-size: 160px 160px;
+  mask-size: 160px 160px;
+  -webkit-mask-repeat: repeat;
+  mask-repeat: repeat;
+}
+/* 큰 제목 전용: 옅은 흰 번짐 + 가장자리 살짝 거칠게(약한 필터) */
+.chalk-title {
+  text-shadow: 0 0 2px rgba(255, 255, 255, 0.35);
+  filter: url(#chalk-rough-soft);
+}
+
+/* ───────── 정보 줄(프로젝트 주제·한 줄 설명·작성자·학과): Gowun Dodum ─────────
+   400 하나뿐이라 굵기는 글자 외곽선을 아주 살짝 줘서 표현(.chalk-info-strong) */
+.chalk-font .chalk-info {
+  font-family: "Gowun Dodum", var(--default-font-family, ui-sans-serif, system-ui, sans-serif);
+  font-weight: 400;
+}
+.chalk-font .chalk-info-strong {
+  -webkit-text-stroke: 0.5px currentColor;
+}
+
+/* ───────── 글꼴 정리: 기본은 Gowun Dodum, 손글씨(Gaegu)는 .chalk-hand 에만 ─────────
+   Gaegu는 글자가 작아서 ×1.35, Dodum은 원래 커서 ×1.2로 눈에 보이는 크기를 비슷하게 맞춤 */
+.chalk-font {
+  font-family: "Gowun Dodum", var(--default-font-family, ui-sans-serif, system-ui, sans-serif);
+  --text-xs: calc(0.75rem * 1.2);
+  --text-sm: calc(0.875rem * 1.2);
+  --text-base: calc(1rem * 1.2);
+  --text-lg: calc(1.125rem * 1.2);
+  --text-xl: calc(1.25rem * 1.2);
+  --text-2xl: calc(1.5rem * 1.2);
+  --text-3xl: calc(1.875rem * 1.2);
+  --text-4xl: calc(2.25rem * 1.2);
+  font-size: calc(1rem * 1.2);
+  font-weight: 400;
+}
+.chalk-font :is(*, button, label, span, p, h1, h2) {
+  font-weight: 400;
+}
+.chalk-font .chalk-hand {
+  font-family: "Gaegu", var(--default-font-family, ui-sans-serif, system-ui, sans-serif);
+  font-weight: 700;
+  --text-xs: calc(0.75rem * 1.35);
+  --text-sm: calc(0.875rem * 1.35);
+  --text-base: calc(1rem * 1.35);
+  --text-lg: calc(1.125rem * 1.35);
+  --text-xl: calc(1.25rem * 1.35);
+  --text-2xl: calc(1.5rem * 1.35);
+  --text-3xl: calc(1.875rem * 1.35);
+  --text-4xl: calc(2.25rem * 1.35);
+}
+
+/* ───────── 분필로 문질러 칠한 배경 (태그·"모집 확정" 버튼) ─────────
+   배경만 ::before 에 그려 노이즈 마스크(약 80% 채움)와 약한 거친 가장자리 필터를 적용.
+   글씨는 본체에 그대로 있어 마스크·필터를 거치지 않는다. 색은 --chalk-fill 로 지정 */
+:root {
+  --chalk-noise: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='90' height='90'%3E%3Cfilter id='n' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.8' numOctaves='2' seed='3'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -6 5.4'/%3E%3C/filter%3E%3Crect width='90' height='90' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+.chalk-fill {
+  position: relative;
+  isolation: isolate;
+}
+.chalk-fill::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: var(--chalk-fill);
+  -webkit-mask-image: var(--chalk-noise);
+  mask-image: var(--chalk-noise);
+  -webkit-mask-size: 90px 90px;
+  mask-size: 90px 90px;
+  filter: url(#chalk-rough-faint);
+  pointer-events: none;
 }

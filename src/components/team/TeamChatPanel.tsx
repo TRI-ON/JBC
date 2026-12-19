@@ -4,6 +4,14 @@ import { useEffect, useRef, useState } from "react";
 import type { RealtimeChannel } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/client";
 import type { TeamMessage } from "@/types/team";
+import {
+  CHALK_BUTTON_PRIMARY,
+  CHALK_CARD,
+  CHALK_ERROR_TEXT,
+  CHALK_INPUT,
+  CHALK_TEXT,
+  CHALK_TEXT_DIM,
+} from "@/constants/classroom";
 
 interface TeamChatPanelProps {
   roomId: string;
@@ -27,7 +35,8 @@ export default function TeamChatPanel({
   const [messages, setMessages] = useState<TeamMessage[]>(initialMessages);
   const [content, setContent] = useState("");
   const [sending, setSending] = useState(false);
-  const bottomRef = useRef<HTMLDivElement | null>(null);
+  const [sendError, setSendError] = useState<string | null>(null);
+  const listRef = useRef<HTMLDivElement | null>(null);
   const channelRef = useRef<RealtimeChannel | null>(null);
 
   useEffect(() => {
@@ -58,7 +67,9 @@ export default function TeamChatPanel({
   }, [roomId, supabase]);
 
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: "smooth" });
+    // scrollIntoView는 바깥(고정된) 칠판 화면까지 밀어 올리므로, 채팅 목록 안에서만 스크롤
+    const el = listRef.current;
+    if (el) el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
   }, [messages.length]);
 
   async function handleSend(e: React.FormEvent) {
@@ -66,6 +77,7 @@ export default function TeamChatPanel({
     const trimmed = content.trim();
     if (!trimmed || sending) return;
 
+    setSendError(null);
     setSending(true);
     try {
       const { data, error } = await (supabase.from(MESSAGES_TABLE as any) as any)
@@ -97,16 +109,21 @@ export default function TeamChatPanel({
       });
 
       setContent("");
+    } catch {
+      // 전송 실패: 입력한 글은 그대로 두고 안내만 보여줌
+      setSendError("메시지를 보내지 못했어요. 다시 시도해 주세요.");
     } finally {
       setSending(false);
     }
   }
 
   return (
-    <div className="flex h-[460px] flex-col rounded-2xl border border-neutral-200 bg-white shadow-sm">
-      <div className="flex-1 space-y-3 overflow-y-auto p-4">
+    <div
+      className={`${CHALK_CARD} flex h-[60dvh] min-h-0 flex-col wide:h-full ${CHALK_TEXT}`}
+    >
+      <div ref={listRef} className="flex-1 chalk-scroll space-y-3 overflow-y-auto overscroll-contain p-4">
         {messages.length === 0 ? (
-          <p className="text-center text-xs text-neutral-400">
+          <p className={`text-center text-sm lg:text-base ${CHALK_TEXT_DIM}`}>
             아직 메시지가 없습니다. 첫 메시지를 남겨보세요!
           </p>
         ) : (
@@ -117,16 +134,16 @@ export default function TeamChatPanel({
                 key={msg.id}
                 className={`flex flex-col ${isMine ? "items-end" : "items-start"}`}
               >
-                <span className="mb-0.5 text-[11px] text-neutral-500">
+                <span className={`mb-0.5 text-xs lg:text-sm ${CHALK_TEXT_DIM}`}>
                   {msg.sender_department
-                    ? `${msg.sender_department} ${msg.sender_nickname ?? ""}`
+                    ? `${msg.sender_nickname ?? ""} · ${msg.sender_department}`
                     : msg.sender_nickname ?? "팀원"}
                 </span>
                 <div
-                  className={`max-w-[75%] rounded-2xl px-3.5 py-2 text-sm ${
+                  className={`max-w-[75%] rounded-2xl px-3.5 py-2 text-sm break-words lg:text-base ${
                     isMine
-                      ? "bg-amber-600 text-white"
-                      : "bg-neutral-100 text-neutral-900"
+                      ? "bg-gradient-to-r from-(--login-cream) via-(--login-gold) to-(--login-gold-deep) text-[#2a1d0b]"
+                      : "chalk-border bg-[#f4f1e6]/[0.06]"
                   }`}
                 >
                   {msg.content}
@@ -135,29 +152,34 @@ export default function TeamChatPanel({
             );
           })
         )}
-        <div ref={bottomRef} />
       </div>
 
       <form
         onSubmit={handleSend}
-        className="flex gap-2 border-t border-neutral-200 p-3"
+        className="flex gap-2 border-t border-dashed border-[#f4f1e6]/30 p-3"
       >
         <input
           type="text"
           maxLength={500}
           value={content}
           onChange={(e) => setContent(e.target.value)}
-          placeholder="팀플 채팅을 입력하세요..."
-          className="flex-1 rounded-lg border border-neutral-300 px-3 py-2 text-sm outline-none focus:border-amber-500"
+          placeholder="채팅을 입력하세요"
+          className={`${CHALK_INPUT} flex-1`}
         />
         <button
           type="submit"
           disabled={sending || !content.trim()}
-          className="rounded-lg bg-amber-600 px-4 py-2 text-sm font-semibold text-white hover:bg-amber-700 disabled:opacity-50"
+          className={`${CHALK_BUTTON_PRIMARY} px-5 py-2.5 text-sm lg:text-base`}
         >
           전송
         </button>
       </form>
+
+      {sendError && (
+        <p role="alert" className={`px-4 pb-3 text-xs lg:text-sm ${CHALK_ERROR_TEXT}`}>
+          {sendError}
+        </p>
+      )}
     </div>
   );
 }

@@ -10,7 +10,31 @@ import {
   leaveRecruitPost,
 } from "@/lib/team-room";
 import type { RecruitPostWithMeta } from "@/types/team";
+import {
+  CHALK_BADGE,
+  CHALK_BUTTON_FILL,
+  CHALK_BUTTON_GOLD_OUTLINE,
+  CHALK_BUTTON_PRIMARY,
+  CHALK_BUTTON_SECONDARY,
+  CHALK_CARD,
+  CHALK_ERROR,
+  CHALK_TAG_CLOSED,
+  CHALK_TAG_OPEN,
+  CHALK_TEXT,
+  CHALK_TEXT_DIM,
+} from "@/constants/classroom";
+import {
+  ChalkSparkle,
+  ChalkUnderline,
+} from "@/components/classroom/ChalkDecor";
 import RecruitModal from "./RecruitModal";
+
+/** 화면에 보여줄 한국어 상태 이름 (상태 값 자체는 그대로) */
+const STATUS_LABEL: Record<string, string> = {
+  open: "모집중",
+  confirmed: "마감",
+  closed: "마감",
+};
 
 interface RecruitBoardProps {
   currentUserId: string;
@@ -106,33 +130,41 @@ export default function RecruitBoard({ currentUserId }: RecruitBoardProps) {
   }
 
   return (
-    <section className="rounded-2xl border border-neutral-200 bg-white p-5 shadow-sm">
-      <div className="flex items-center justify-between gap-3">
+    <section className={CHALK_TEXT}>
+      <div className="flex flex-wrap items-end justify-between gap-3 border-b border-dashed border-[#f4f1e6]/30 pb-3">
         <div>
-          <h2 className="text-base font-bold text-neutral-900">팀원 모집 공지</h2>
-          <p className="text-xs text-neutral-500">
-            인원이 차면 팀플 서버가 생성됩니다.
+          <div className="flex items-center gap-2.5">
+            <div>
+              <h2 className="chalk-hand chalk-title chalk-texture text-2xl font-bold lg:text-3xl 2xl:text-4xl">
+                팀플 모집
+              </h2>
+              <ChalkUnderline className="chalk-texture -mt-0.5 h-3 w-full text-(--login-gold)" />
+            </div>
+          </div>
+          <p
+            className={`chalk-hand mt-1.5 flex items-center gap-1.5 text-sm lg:text-base ${CHALK_TEXT_DIM}`}
+          >
+            함께할 팀원을 찾아보세요!
+            <ChalkSparkle className="h-5 w-7 text-(--login-gold)" />
           </p>
         </div>
         <button
           type="button"
           onClick={() => setModalOpen(true)}
-          className="rounded-lg bg-amber-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-amber-700"
+          className={`chalk-hand ${CHALK_BUTTON_GOLD_OUTLINE} px-5 py-2.5 text-sm lg:text-base`}
         >
-          팀원 모집합니다
+          + 모집글 쓰기
         </button>
       </div>
 
-      {error && (
-        <div className="mt-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
-          {error}
-        </div>
-      )}
+      {error && <div className={`mt-3 ${CHALK_ERROR}`}>{error}</div>}
 
       {loading ? (
-        <p className="mt-4 text-xs text-neutral-400">모집 공지를 불러오는 중...</p>
+        <p className={`mt-4 text-sm lg:text-base ${CHALK_TEXT_DIM}`}>
+          모집 공지를 불러오는 중...
+        </p>
       ) : posts.length === 0 ? (
-        <p className="mt-4 text-xs text-neutral-400">
+        <p className={`mt-4 text-sm lg:text-base ${CHALK_TEXT_DIM}`}>
           아직 등록된 모집 공지가 없습니다.
         </p>
       ) : (
@@ -146,46 +178,56 @@ export default function RecruitBoard({ currentUserId }: RecruitBoardProps) {
             return (
               <li
                 key={post.id}
-                className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-neutral-200 p-3.5"
+                className={`${CHALK_CARD} flex flex-wrap items-center justify-between gap-3 p-3.5 lg:p-4`}
               >
                 <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-2">
-                    <span className="font-semibold text-sm text-neutral-900">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="chalk-hand text-lg font-bold lg:text-xl">
                       {post.team_name}
                     </span>
-                    <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-[11px] font-medium text-neutral-600">
+                    <span className={CHALK_BADGE}>
                       {post.member_count}/{post.capacity}명
                     </span>
-                    <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-700">
-                      {post.status}
+                    <span
+                      className={
+                        post.status === "open"
+                          ? CHALK_TAG_OPEN
+                          : CHALK_TAG_CLOSED
+                      }
+                    >
+                      {STATUS_LABEL[post.status] ?? post.status}
                     </span>
                   </div>
-                  <p className="mt-0.5 text-xs text-neutral-600">
+                  <p className="chalk-info chalk-info-strong mt-1 text-sm lg:text-base">
                     {post.project_title}
                   </p>
                   {post.summary && (
-                    <p className="mt-0.5 truncate text-xs text-neutral-500">
+                    <p className={`chalk-info mt-0.5 truncate text-xs lg:text-sm ${CHALK_TEXT_DIM}`}>
                       {post.summary}
                     </p>
                   )}
-                  <p className="mt-0.5 text-[11px] text-neutral-400">
+                  <p className={`chalk-info mt-0.5 text-xs lg:text-sm ${CHALK_TEXT_DIM}`}>
                     작성자: {post.author_nickname ?? "익명"}
                     {post.author_department ? ` · ${post.author_department}` : ""}
                   </p>
                 </div>
 
-                <div className="flex items-center gap-2">
+                <div className="flex w-28 shrink-0 items-center justify-center lg:w-36">
                   {post.status === "confirmed" && post.room_id ? (
                     isJoined ? (
                       <button
                         type="button"
                         onClick={() => router.push(`/team/${post.room_id}`)}
-                        className="rounded-lg bg-neutral-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-neutral-800"
+                        className={`${CHALK_BUTTON_PRIMARY} w-full px-4 py-2 text-xs lg:text-sm`}
                       >
-                        팀플 서버 입장
+                        팀플 방 입장
                       </button>
                     ) : (
-                      <span className="text-xs text-neutral-400">확정 완료</span>
+                      <span
+                        className={`flex w-full items-center justify-center rounded-lg px-4 py-2 text-xs ring-1 ring-inset ring-[#f4f1e6]/10 lg:text-sm ${CHALK_TEXT_DIM}`}
+                      >
+                        확정 완료
+                      </span>
                     )
                   ) : (
                     <>
@@ -194,7 +236,7 @@ export default function RecruitBoard({ currentUserId }: RecruitBoardProps) {
                           type="button"
                           disabled={isBusy || (!isJoined && isFull)}
                           onClick={() => handleToggleJoin(post)}
-                          className="rounded-lg border border-neutral-300 px-3 py-1.5 text-xs font-medium text-neutral-700 hover:bg-neutral-50 disabled:opacity-50"
+                          className={`${CHALK_BUTTON_SECONDARY} w-full px-4 py-2 text-xs lg:text-sm`}
                         >
                           {isJoined ? "참가 취소" : "참가 신청"}
                         </button>
@@ -204,7 +246,7 @@ export default function RecruitBoard({ currentUserId }: RecruitBoardProps) {
                           type="button"
                           disabled={isBusy || !isFull}
                           onClick={() => handleConfirm(post)}
-                          className="rounded-lg bg-amber-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-amber-700 disabled:opacity-50"
+                          className={`${CHALK_BUTTON_FILL} w-full px-4 py-2 text-xs lg:text-sm`}
                         >
                           {isBusy ? "확정 중..." : "모집 확정"}
                         </button>

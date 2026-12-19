@@ -1,10 +1,22 @@
 import { Suspense } from "react";
 import { connection } from "next/server";
-import Link from "next/link";
+import ClassroomBoard from "@/components/classroom/ClassroomBoard";
+import {
+  CHALK_BADGE,
+  CHALK_CARD,
+  CHALK_TEXT_DIM,
+} from "@/constants/classroom";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { checkTeamMembership, fetchTeamRoomDetail } from "@/lib/team-room";
 import TeamChatPanel from "@/components/team/TeamChatPanel";
+
+/** 화면에 보여줄 역할 이름 (DB에는 owner로 저장되고 타입에는 leader로 적혀 있어 둘 다 처리) */
+const ROLE_LABEL: Record<string, string> = {
+  owner: "팀장",
+  leader: "팀장",
+  member: "팀원",
+};
 
 interface TeamRoomPageProps {
   params: Promise<{ roomId: string }>;
@@ -45,43 +57,35 @@ async function TeamRoomContent({ params }: TeamRoomPageProps) {
     "name" in room && typeof room.name === "string" ? room.name : room.title;
 
   return (
-    <main className="mx-auto max-w-4xl space-y-6 px-6 py-8">
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-neutral-200 pb-4">
-        <div>
-          <p className="text-xs font-semibold text-amber-600">팀플 서버</p>
-          <h1 className="text-2xl font-bold text-neutral-900">{roomTitle}</h1>
-        </div>
-        <Link
-          href="/"
-          className="rounded-lg border border-neutral-300 px-3.5 py-2 text-xs font-medium text-neutral-700 hover:bg-neutral-50"
-        >
-          광장으로 돌아가기
-        </Link>
-      </div>
+    <ClassroomBoard backLabel="‹ 모집판으로" backHref="/recruit">
+      <div className="grid gap-4 wide:h-full wide:grid-cols-[minmax(12rem,30%)_1fr] lg:gap-6">
+        <aside className={`${CHALK_CARD} flex min-h-0 flex-col p-4 chalk-scroll wide:overflow-y-auto`}>
+          <p className="text-xs font-semibold text-(--login-gold) lg:text-sm">
+            팀플 방
+          </p>
+          <h1 className="chalk-hand chalk-title chalk-texture mt-0.5 text-xl font-bold break-words lg:text-2xl 2xl:text-3xl">
+            {roomTitle}
+          </h1>
 
-      <div className="grid gap-6 md:grid-cols-[240px_1fr]">
-        <aside className="rounded-2xl border border-neutral-200 bg-white p-4 shadow-sm">
-          <h2 className="text-sm font-bold text-neutral-900">
+          <h2 className="mt-4 border-t border-dashed border-[#f4f1e6]/30 pt-3 text-sm font-bold lg:text-base">
             팀원 ({members.length})
           </h2>
-          <ul className="mt-3 space-y-2">
+          <ul className="mt-3 space-y-2.5">
             {members.map((m) => (
               <li
                 key={m.user_id}
-                className="flex items-center justify-between text-xs"
+                className="flex items-center justify-between gap-2 text-sm lg:text-base"
               >
-                <div>
-                  <p className="font-medium text-neutral-800">
-                    {m.nickname ?? "익명"}
-                  </p>
+                <div className="min-w-0">
+                  <p className="truncate font-medium">{m.nickname ?? "익명"}</p>
                   {m.department && (
-                    <p className="text-[11px] text-neutral-500">
+                    <p className={`chalk-info truncate text-xs lg:text-sm ${CHALK_TEXT_DIM}`}>
                       {m.department}
                     </p>
                   )}
                 </div>
-                <span className="rounded bg-neutral-100 px-1.5 py-0.5 text-[10px] text-neutral-600">
-                  {m.role}
+                <span className={CHALK_BADGE}>
+                  {ROLE_LABEL[m.role as string] ?? m.role}
                 </span>
               </li>
             ))}
@@ -96,7 +100,7 @@ async function TeamRoomContent({ params }: TeamRoomPageProps) {
           initialMessages={messages}
         />
       </div>
-    </main>
+    </ClassroomBoard>
   );
 }
 
@@ -104,9 +108,11 @@ export default function TeamRoomPage({ params }: TeamRoomPageProps) {
   return (
     <Suspense
       fallback={
-        <main className="mx-auto max-w-4xl px-6 py-8 text-sm text-neutral-500">
-          팀플 서버를 불러오는 중...
-        </main>
+        <ClassroomBoard backLabel="‹ 모집판으로" backHref="/recruit">
+          <p className={`text-sm lg:text-base ${CHALK_TEXT_DIM}`}>
+            팀플 방을 불러오는 중...
+          </p>
+        </ClassroomBoard>
       }
     >
       <TeamRoomContent params={params} />
