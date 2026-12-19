@@ -21,6 +21,12 @@ import {
 } from "@/constants/classroom";
 import RecruitModal from "./RecruitModal";
 
+/** 화면에 보여줄 한국어 상태 이름 (상태 값 자체는 그대로) */
+const STATUS_LABEL: Record<string, string> = {
+  open: "모집중",
+  confirmed: "마감",
+};
+
 interface RecruitBoardProps {
   currentUserId: string;
 }
@@ -168,7 +174,7 @@ export default function RecruitBoard({ currentUserId }: RecruitBoardProps) {
                     <span
                       className="rounded-full border border-(--login-gold)/50 px-2 py-0.5 text-[11px] font-medium text-(--login-gold) lg:text-xs"
                     >
-                      {post.status}
+                      {STATUS_LABEL[post.status] ?? post.status}
                     </span>
                   </div>
                   <p className="mt-1 text-sm lg:text-base">

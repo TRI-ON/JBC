@@ -131,7 +131,6 @@ export default function RecruitModal({
           </div>
 
           <div>
-          <div>
             <div className="flex items-center justify-between">
               <label className="block text-sm font-medium lg:text-base">
                 한 줄 설명 (20자 이내)
@@ -150,17 +149,38 @@ export default function RecruitModal({
             />
           </div>
 
+          <div>
             <label className="block text-sm font-medium lg:text-base">
               모집 인원 (작성자 포함)
             </label>
-            <input
-              type="number"
-              min={2}
-              max={12}
-              value={capacity}
-              onChange={(e) => setCapacity(Number(e.target.value) || 2)}
-              className={`mt-1 ${CHALK_INPUT}`}
-            />
+            <div className="mt-1 flex items-stretch gap-2">
+              <button
+                type="button"
+                aria-label="모집 인원 줄이기"
+                disabled={capacity <= 2}
+                onClick={() => setCapacity((c) => Math.max(2, c - 1))}
+                className={`${CHALK_BUTTON_SECONDARY} w-11 text-lg leading-none`}
+              >
+                −
+              </button>
+              <input
+                type="number"
+                min={2}
+                max={12}
+                value={capacity}
+                onChange={(e) => setCapacity(Number(e.target.value) || 2)}
+                className={`${CHALK_INPUT} text-center [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none`}
+              />
+              <button
+                type="button"
+                aria-label="모집 인원 늘리기"
+                disabled={capacity >= 12}
+                onClick={() => setCapacity((c) => Math.min(12, c + 1))}
+                className={`${CHALK_BUTTON_SECONDARY} w-11 text-lg leading-none`}
+              >
+                +
+              </button>
+            </div>
           </div>
 
           <div className="flex justify-end gap-2 pt-2">
