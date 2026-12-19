@@ -38,7 +38,9 @@ export type PlazaActionErrorCode =
   | "SEAT_TAKEN"
   | "NO_BENCH"
   | "TOO_FAST"
-  | "NO_TARGET";
+  | "NO_TARGET"
+  | "EMPTY"
+  | "CHAT_CONNECTING";
 export class PlazaActionError extends Error {
   constructor(public readonly code: PlazaActionErrorCode) {
     super(code);
@@ -61,7 +63,7 @@ export interface PlazaPresenceSnapshot {
 }
 
 /** 광장 채널에서 주고받는 Broadcast 이벤트 (채널을 열 때 한 번에 등록) */
-export const PLAZA_BROADCAST_EVENTS = ["cheer"] as const;
+export const PLAZA_BROADCAST_EVENTS = ["cheer", "chat_ping"] as const;
 export type PlazaBroadcastEvent = (typeof PLAZA_BROADCAST_EVENTS)[number];
 
 /** Supabase RealtimeChannel 중 여기서 쓰는 부분 */

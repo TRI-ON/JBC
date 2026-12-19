@@ -13,6 +13,7 @@ import {
   CHEER_COOLDOWN_MS,
   CHEER_SENT_NOTICE_MS,
   BACKGROUND_SATURATE,
+  CHAT_MAX_LENGTH,
   PLAZA_BACKGROUND,
   UI_ACCENT,
   UI_ACCENT_TEXT,
@@ -26,10 +27,12 @@ import {
   PLAZA_STATUS_OPTIONS,
 } from "@/constants/plaza";
 import { SEATS, type Seat } from "@/constants/seats";
+import type { PlazaChat } from "@/hooks/usePlazaPresence";
 import type { PlazaCheer, PlazaStatus, PlazaUser } from "@/types/plaza";
 import PlazaCharacter from "./PlazaCharacter";
 import PlazaCheerToast from "./PlazaCheerToast";
 import { useCheerToast } from "./useCheerToast";
+import { useChatBubbles } from "./useChatBubbles";
 import { hasProfileCardContent } from "./PlazaProfileCard";
 
 interface Props {
@@ -45,9 +48,26 @@ interface Props {
   cheers: PlazaCheer[];
   /** 토스트 표시가 끝난 응원 id: 부모가 cheers에서 제거 (제거하지 않으면 토스트가 다시 뜸) */
   onCheerShown: (cheerId: string) => void;
+  /** 빈 벤치를 눌렀을 때 */
+  onClaimBench: (seatId: Seat["id"]) => void;
+  /** 일어나기 버튼 */
+  onStandUp: () => void;
+  /**
+   * 화면에 띄울 채팅 (내 것 포함). text가 null이면 운동장에서 보는 "말하는 중" 표시.
+   * 계약: onChatShown(id)가 오면 부모가 목록에서 제거
+   */
+  chats: PlazaChat[];
+  onChatShown: (chatId: string) => void;
+  /** 채팅 보내기. 성공하면 true (실패하면 입력창 글을 그대로 둠) */
+  onSendChat: (text: string) => boolean;
+  /** 모닥불 채팅에 연결됨 (false면 입력창 안내 문구만 바뀜) */
+  canChat: boolean;
 }
 
 const SEAT_BY_ID = new Map<string, Seat>(SEATS.map((s) => [s.id, s]));
+const BENCH_SEATS = SEATS.filter((s) => s.type === "bench");
+/** 운동장에서 보는 다른 사람의 채팅 (내용 없이 말하는 중 표시) */
+const CHAT_HIDDEN_TEXT = "💬 …";
 const { width: BG_W, height: BG_H } = PLAZA_BACKGROUND;
 
 /** 광장 가로 x%가 화면 가운데 오도록 스크롤 (스크롤 범위 안으로 보정) */
@@ -64,9 +84,26 @@ export default function PlazaScene({
   onCheer,
   cheers,
   onCheerShown,
+  onClaimBench,
+  onStandUp,
+  chats,
+  onChatShown,
+  onSendChat,
+  canChat,
 }: Props) {
   const me = users.find((u) => u.userId === myUserId);
   const scrollRef = useRef<HTMLDivElement>(null);
+  const mySeat = me ? SEAT_BY_ID.get(me.seatId) : undefined;
+  const onBench = mySeat?.type === "bench";
+
+  // 말풍선: 한 사람당 최신 1개
+  const bubbles = useChatBubbles(chats, onChatShown);
+
+  // 채팅 입력: 보내기에 성공했을 때만 비움
+  const [draft, setDraft] = useState("");
+  const handleSendChat = () => {
+    if (onSendChat(draft)) setDraft("");
+  };
 
   // 받은 응원 토스트 묶음 (🍠 내려오기·폴짝·김은 토스트 1개당 1번)
   const cheerToast = useCheerToast(cheers, onCheerShown);
@@ -213,10 +250,38 @@ export default function PlazaScene({
               }}
             />
           </div>
+          {/* 빈 벤치: 운동장에 있을 때만 앉기 버튼 */}
+          {me &&
+            !onBench &&
+            BENCH_SEATS.filter((b) => !users.some((u) => u.seatId === b.id)).map(
+              (bench) => (
+                <button
+                  key={bench.id}
+                  type="button"
+                  aria-label="이 벤치에 앉기"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onClaimBench(bench.id);
+                  }}
+                  // 앞줄 벤치는 위로, 뒷줄 벤치는 아래로 띄워서 서로 겹치지 않게
+                  className={`absolute -translate-x-1/2 ${bench.facing === "front" ? "-translate-y-full" : "translate-y-1/4"} whitespace-nowrap rounded-full px-[0.6em] py-[0.2em] font-medium text-white backdrop-blur transition hover:brightness-110`}
+                  style={{
+                    left: `${bench.x}%`,
+                    top: `${bench.y}%`,
+                    fontSize: "max(11px, 0.9cqw)",
+                    background: UI_BUTTON_BG,
+                    zIndex: Math.round(bench.y * 20) - 2,
+                  }}
+                >
+                  앉기
+                </button>
+              ),
+            )}
           {users.map((user) => {
             const seat = SEAT_BY_ID.get(user.seatId);
             if (!seat) return null;
             const remainingMs = (cooldownUntil[user.userId] ?? 0) - now;
+            const chat = bubbles.get(user.userId);
             return (
               <PlazaCharacter
                 key={user.userId}
@@ -246,6 +311,7 @@ export default function PlazaScene({
                     ? (cheerToast.group.length > 0 ? cheerToast.groupKey : null)
                     : (sentCount[user.userId] ?? null)
                 }
+                bubble={chat ? (chat.text ?? CHAT_HIDDEN_TEXT) : null}
               />
             );
           })}
@@ -259,8 +325,44 @@ export default function PlazaScene({
         leaving={cheerToast.leaving}
       />
 
-      {/* 하단 상태 버튼 (스크롤과 무관하게 화면 하단 고정) */}
-      <div className="absolute inset-x-0 bottom-0 z-[10000] flex justify-center gap-2 max-[389px]:gap-1.5 max-[339px]:gap-1 px-3 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3">
+      {/* 하단 (스크롤과 무관하게 화면 하단 고정): 벤치에 앉았을 때만 채팅 입력, 그 아래 상태 버튼 */}
+      <div className="absolute inset-x-0 bottom-0 z-[10000] flex flex-col items-center gap-2 px-3 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3">
+      {onBench && (
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            handleSendChat();
+          }}
+          className="flex w-full max-w-md items-center gap-1.5"
+        >
+          <input
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
+            maxLength={CHAT_MAX_LENGTH}
+            enterKeyHint="send"
+            aria-label="모닥불 채팅"
+            placeholder={canChat ? "모닥불에 한마디" : "채팅에 연결하는 중…"}
+            className="min-h-11 min-w-0 flex-1 rounded-full px-4 text-base text-white placeholder:text-white/60 backdrop-blur outline-none"
+            style={{ background: UI_BUTTON_BG }}
+          />
+          <button
+            type="submit"
+            className="min-h-11 shrink-0 rounded-full px-4 font-medium"
+            style={{ background: UI_ACCENT, color: UI_ACCENT_TEXT }}
+          >
+            보내기
+          </button>
+          <button
+            type="button"
+            onClick={onStandUp}
+            className="min-h-11 shrink-0 rounded-full px-3 font-medium text-white backdrop-blur"
+            style={{ background: UI_BUTTON_BG }}
+          >
+            일어나기
+          </button>
+        </form>
+      )}
+      <div className="flex justify-center gap-2 max-[389px]:gap-1.5 max-[339px]:gap-1">
         {PLAZA_STATUS_OPTIONS.map((opt) => {
           const active = me?.status === opt.value;
           return (
@@ -280,6 +382,7 @@ export default function PlazaScene({
             </button>
           );
         })}
+      </div>
       </div>
     </div>
   );

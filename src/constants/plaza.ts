@@ -212,3 +212,12 @@ export const CHEER_TOAST_MAX_MS = 7_000;
 export const CHEER_TOAST_MAX_NAMES = 3;
 /** "외 N명" 형태일 때 이름으로 보여주는 가장 최근 인원 수 */
 export const CHEER_TOAST_OVERFLOW_NAMES = 2;
+
+// ─────────────── 모닥불 채팅 ───────────────
+
+/** 채팅 한 번에 보낼 수 있는 글자 수 (이모지도 1자) */
+export const CHAT_MAX_LENGTH = 50;
+/** 채팅을 다시 보낼 수 있을 때까지의 시간 */
+export const CHAT_SEND_INTERVAL_MS = 2_000;
+/** 말풍선이 떠 있는 시간 */
+export const CHAT_BUBBLE_MS = 5_000;
