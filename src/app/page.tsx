@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from "react";
 import PlazaScene from "@/components/plaza/PlazaScene";
+import RecruitBoard from "@/components/team/RecruitBoard";
+import { createClient } from "@/lib/supabase/client";
 import type { PlazaCheer, PlazaStatus, PlazaUser } from "@/types/plaza";
 
 const MY_USER_ID = "mock-me";
@@ -29,24 +31,35 @@ function createMockUsers(): PlazaUser[] {
 
 // TODO: 실시간 담당이 Broadcast cheer 수신(targetUserId === 내 id만)으로 교체
 const MOCK_CHEERS: Array<{ delayMs: number; cheer: PlazaCheer }> = [
-  // 1명씩 (학과 있음 / 없음)
   { delayMs: 3000, cheer: { id: "mock-cheer-1", targetUserId: MY_USER_ID, senderNickname: "모닥이", senderDepartment: "컴퓨터공학과" } },
   { delayMs: 8000, cheer: { id: "mock-cheer-2", targetUserId: MY_USER_ID, senderNickname: "코딩왕", senderDepartment: null } },
-  // 한 번에 3개 → 한 토스트로 합쳐짐
   { delayMs: 12000, cheer: { id: "mock-cheer-3", targetUserId: MY_USER_ID, senderNickname: "별빛", senderDepartment: "디자인학과" } },
   { delayMs: 12000, cheer: { id: "mock-cheer-4", targetUserId: MY_USER_ID, senderNickname: "하늘", senderDepartment: "경영학과" } },
   { delayMs: 12000, cheer: { id: "mock-cheer-5", targetUserId: MY_USER_ID, senderNickname: "달빛", senderDepartment: "음악학과" } },
-  // 토스트가 떠 있는 동안 2개 더 (같은 토스트에 합쳐지고 시간 연장, 최대 7초)
   { delayMs: 14000, cheer: { id: "mock-cheer-6", targetUserId: MY_USER_ID, senderNickname: "밤톨", senderDepartment: "건축학과" } },
   { delayMs: 16000, cheer: { id: "mock-cheer-7", targetUserId: MY_USER_ID, senderNickname: "모닥이", senderDepartment: "컴퓨터공학과" } },
 ];
 
 export default function HomePage() {
   const [users, setUsers] = useState<PlazaUser[]>(createMockUsers);
-
   const [cheers, setCheers] = useState<PlazaCheer[]>([]);
+  const [currentUserId, setCurrentUserId] = useState<string | null>(null);
+  const [boardOpen, setBoardOpen] = useState(false);
 
-  // 접속 몇 초 뒤 가짜 응원이 들어옴 (확인용)
+  useEffect(() => {
+    const supabase = createClient();
+    let active = true;
+
+    supabase.auth.getUser().then(({ data }) => {
+      if (!active) return;
+      setCurrentUserId(data.user?.id ?? null);
+    });
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
   useEffect(() => {
     const timers = MOCK_CHEERS.map(({ delayMs, cheer }) =>
       setTimeout(() => setCheers((prev) => [...prev, cheer]), delayMs),
@@ -54,13 +67,21 @@ export default function HomePage() {
     return () => timers.forEach(clearTimeout);
   }, []);
 
+  useEffect(() => {
+    if (!boardOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setBoardOpen(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [boardOpen]);
+
   const handleCheerShown = (cheerId: string) => {
     setCheers((prev) => prev.filter((c) => c.id !== cheerId));
   };
 
   // TODO: 실시간 담당이 Broadcast cheer 전송으로 교체
-  const handleCheer = () => {
-  };
+  const handleCheer = () => {};
 
   const handleStatusChange = (status: PlazaStatus) => {
     setUsers((prev) =>
@@ -68,14 +89,67 @@ export default function HomePage() {
     );
   };
 
+  const boardUserId = currentUserId ?? MY_USER_ID;
+
   return (
-    <PlazaScene
-      users={users}
-      myUserId={MY_USER_ID}
-      onStatusChange={handleStatusChange}
-      onCheer={handleCheer}
-      cheers={cheers}
-      onCheerShown={handleCheerShown}
-    />
+    <div className="relative min-h-screen bg-neutral-50">
+      {/* 광장 좌측 상단 진입 버튼 */}
+      <div className="fixed left-4 top-4 z-40 flex items-center gap-2">
+        <button
+          type="button"
+          onClick={() => setBoardOpen((v) => !v)}
+          className="rounded-xl bg-amber-600 px-4 py-2 text-xs font-semibold text-white shadow-md transition hover:bg-amber-700"
+        >
+          {boardOpen ? "모집판 닫기" : "팀원 모집"}
+        </button>
+        {!currentUserId && (
+          <span className="rounded-lg bg-neutral-900/75 px-2.5 py-1 text-[11px] text-neutral-100 backdrop-blur-sm">
+            미로그인 미리보기
+          </span>
+        )}
+      </div>
+
+      <PlazaScene
+        users={users}
+        myUserId={MY_USER_ID}
+        onStatusChange={handleStatusChange}
+        onCheer={handleCheer}
+        cheers={cheers}
+        onCheerShown={handleCheerShown}
+      />
+
+      {/* 모집판 드로어/모달 */}
+      {boardOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4 backdrop-blur-[2px]"
+          onClick={() => setBoardOpen(false)}
+        >
+          <div
+            className="max-h-[85vh] w-full max-w-4xl overflow-y-auto rounded-2xl border border-neutral-200 bg-white p-6 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="mb-4 flex items-center justify-between border-b border-neutral-100 pb-3">
+              <div>
+                <h2 className="text-base font-bold text-neutral-900">팀원 모집</h2>
+                <p className="text-xs text-neutral-500">
+                  {currentUserId
+                    ? "공지 등록 및 참가 신청이 가능합니다."
+                    : "로그인 세션이 없어 임시 ID(mock-me)로 표시 중입니다."}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setBoardOpen(false)}
+                className="rounded-lg px-2.5 py-1 text-xs font-medium text-neutral-600 hover:bg-neutral-100"
+              >
+                닫기 (ESC)
+              </button>
+            </div>
+
+            <RecruitBoard currentUserId={boardUserId} />
+          </div>
+        </div>
+      )}
+    </div>
   );
 }

@@ -1,5 +1,5 @@
 export type RecruitStatus = "open" | "confirmed" | "closed";
-export type TeamRole = "leader" | "member";
+export type TeamMemberRole = "leader" | "member";
 
 export interface RecruitPost {
   id: string;
@@ -18,6 +18,13 @@ export interface RecruitMember {
   joined_at: string;
 }
 
+export interface RecruitPostWithMeta extends RecruitPost {
+  author_nickname?: string | null;
+  author_department?: string | null;
+  member_ids: string[];
+  member_count: number;
+}
+
 export interface TeamRoom {
   id: string;
   title: string;
@@ -28,7 +35,9 @@ export interface TeamRoom {
 export interface TeamMember {
   room_id: string;
   user_id: string;
-  role: TeamRole;
+  role: TeamMemberRole;
+  nickname?: string | null;
+  department?: string | null;
 }
 
 export interface TeamMessage {
@@ -37,4 +46,6 @@ export interface TeamMessage {
   sender_id: string;
   content: string;
   created_at: string;
+  sender_nickname?: string | null;
+  sender_department?: string | null;
 }
