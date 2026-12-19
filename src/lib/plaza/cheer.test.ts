@@ -1,5 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { CHEER_COOLDOWN_MS } from "@/constants/plaza";
 import type { PlazaCheer } from "@/types/plaza";
 import {
   CHEER_SAME_SENDER_MS,
@@ -149,4 +150,39 @@ test("변조 클라이언트가 연속으로 보내도 받는 쪽에서 걸러�
   for (let i = 0; i < 20; i++) send(`가짜${i}`);
   await sim.clock.advance(500);
   assert.equal(ct.box.cheers.length, 2 + CHEER_WINDOW_LIMIT);
+});
+
+test("시연: 15명이 동시에 한 명에게 보내도 모두 표시", async () => {
+  const sim = new Sim(17);
+  const target = sim.join("t");
+  const ct = withCheer(sim, target);
+  const senders = Array.from({ length: CHEER_WINDOW_LIMIT }, (_, i) => withCheer(sim, sim.join(`s${i}`)));
+  await sim.clock.advance(5_000);
+  for (const s of senders) s.cheer.send("t");
+  await sim.clock.advance(500);
+  assert.equal(ct.box.cheers.length, CHEER_WINDOW_LIMIT);
+});
+
+test("보내는 쪽 쿨다운: 같은 사람에게 30초 안에 다시 보내면 TOO_FAST, 30초 뒤엔 다시 도착", async () => {
+  const sim = new Sim(19);
+  const a = sim.join("a");
+  const b = sim.join("b");
+  const c = sim.join("c");
+  const ca = withCheer(sim, a);
+  const cb = withCheer(sim, b);
+  const cc = withCheer(sim, c);
+  await sim.clock.advance(3_000);
+
+  ca.cheer.send("b");
+  assert.throws(() => ca.cheer.send("b"), (e) => e instanceof PlazaActionError && e.code === "TOO_FAST");
+  ca.cheer.send("c"); // 다른 사람에게는 바로 가능
+  await sim.clock.advance(500);
+  assert.equal(cb.box.cheers.length, 1);
+  assert.equal(cc.box.cheers.length, 1);
+
+  // 정확히 쿨다운이 끝난 순간 다시 보내도 (전송 지연 차이가 있어도) 받는 쪽에서 버리지 않음
+  await sim.clock.advance(CHEER_COOLDOWN_MS - 500);
+  ca.cheer.send("b");
+  await sim.clock.advance(500);
+  assert.equal(cb.box.cheers.length, 2);
 });

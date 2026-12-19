@@ -109,6 +109,8 @@ export function usePlazaPresence(serverId: string, self: PlazaSelf | null) {
     return () => {
       cheer.stop();
       controller.stop();
+      // 계정·서버가 바뀌어 다시 접속할 때 이전 세션의 응원이 남지 않게
+      setCheers([]);
       if (controllerRef.current === controller) controllerRef.current = null;
       if (cheerRef.current === cheer) cheerRef.current = null;
     };
@@ -143,7 +145,7 @@ export function usePlazaPresence(serverId: string, self: PlazaSelf | null) {
   /** replaced / error 뒤 "여기서 다시 접속" */
   const reconnect = useCallback(() => controllerRef.current?.start(), []);
   const dismissNotice = useCallback(() => controllerRef.current?.dismissNotice(), []);
-  /** 응원 보내기. 실패 시 PlazaActionError (NOT_READY / NO_TARGET) */
+  /** 응원 보내기. 실패 시 PlazaActionError (NOT_READY / NO_TARGET / TOO_FAST) */
   const sendCheer = useCallback((targetUserId: string) => {
     const c = cheerRef.current;
     if (!c) throw new PlazaActionError("NOT_READY");
