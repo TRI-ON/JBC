@@ -91,8 +91,8 @@ export interface PresenceChannel {
 export interface PresenceDeps {
   /** key = tabId 로 Presence 채널 생성 */
   createChannel(topic: string, presenceKey: string): PresenceChannel;
-  /** 채널 닫기 (= 즉시 퇴장) */
-  removeChannel(channel: PresenceChannel): void;
+  /** 채널 닫기 (= 즉시 퇴장). 비동기 정리를 지원하면 완료를 기다린 뒤 재오픈 */
+  removeChannel(channel: PresenceChannel): Promise<unknown> | void;
   now(): number;
   setTimeout(fn: () => void, ms: number): unknown;
   clearTimeout(handle: unknown): void;
@@ -161,6 +161,8 @@ export class PlazaPresenceController {
   private recoverable = false;
   /** 연결마다 증가: 닫힌 채널의 늦은 콜백 무시용 */
   private generation = 0;
+  private closingPromise: Promise<void> = Promise.resolve();
+  private pendingOpen: { resume: boolean; gen: number } | null = null;
   private broadcastHandlers = new Map<string, Set<(payload: unknown) => void>>();
 
   constructor(
@@ -186,7 +188,7 @@ export class PlazaPresenceController {
 
   /** 접속 시작 (replaced / error 후 "다시 접속"에도 사용) */
   start(): void {
-    this.closeChannel();
+    void this.closeChannel();
     this.reconnectAttempts = 0;
     this.recoverable = false;
     this.update({ connection: "connecting" });
@@ -200,7 +202,7 @@ export class PlazaPresenceController {
 
   /** 접속 종료 (화면을 떠날 때) */
   stop(): void {
-    this.closeChannel();
+    void this.closeChannel();
     this.phase = "closed";
     this.recoverable = false;
   }
@@ -304,6 +306,17 @@ export class PlazaPresenceController {
       this.mine = null;
     }
 
+    const ticket = { resume, gen };
+    this.pendingOpen = ticket;
+
+    void this.closingPromise.then(() => {
+      if (gen !== this.generation || this.pendingOpen !== ticket) return;
+      this.pendingOpen = null;
+      this.openChannelNow(gen);
+    });
+  }
+
+  private openChannelNow(gen: number) {
     const channel = this.deps.createChannel(`server:${this.serverId}`, this.tabId);
     this.channel = channel;
     channel.on("presence", { event: "sync" }, () => {
@@ -345,7 +358,7 @@ export class PlazaPresenceController {
   private handleDisconnect(err?: Error) {
     const rateLimited = /rate.?limit/i.test(err?.message ?? "");
     const canResume = (this.phase === "entered" || this.phase === "resuming") && this.mine !== null;
-    this.closeChannel({ keepIdentity: canResume });
+    void this.closeChannel({ keepIdentity: canResume });
 
     if (rateLimited || this.reconnectAttempts >= RECONNECT_DELAYS_MS.length) {
       this.phase = "closed";
@@ -388,8 +401,9 @@ export class PlazaPresenceController {
     }, TRACK_WATCHDOG_MS);
   }
 
-  private closeChannel({ keepIdentity = false }: { keepIdentity?: boolean } = {}) {
+  private closeChannel({ keepIdentity = false }: { keepIdentity?: boolean } = {}): Promise<void> {
     this.generation++;
+    this.pendingOpen = null;
     for (const t of [
       this.sendTimer,
       this.entryTimer,
@@ -402,12 +416,25 @@ export class PlazaPresenceController {
     }
     this.sendTimer = this.entryTimer = this.relocateTimer = this.reconnectTimer = null;
     this.stableTimer = this.watchdogTimer = null;
-    if (this.channel) {
-      const ch = this.channel;
-      this.channel = null;
-      this.deps.removeChannel(ch);
-    }
+
+    const ch = this.channel;
+    this.channel = null;
     if (!keepIdentity) this.mine = null;
+
+    if (!ch) return this.closingPromise;
+
+    const next = this.closingPromise
+      .catch(() => {})
+      .then(async () => {
+        try {
+          await this.deps.removeChannel(ch);
+        } catch {
+          // 정리 실패는 재오픈을 막지 않음
+        }
+      });
+
+    this.closingPromise = next;
+    return next;
   }
 
   private currentList(): PlazaUser[] {
@@ -506,7 +533,7 @@ export class PlazaPresenceController {
     if (!reflected) return;
 
     if (res.replacedTabIds.includes(this.tabId)) {
-      this.closeChannel();
+      void this.closeChannel();
       this.phase = "closed";
       this.recoverable = false;
       this.update({ connection: "replaced" });
@@ -514,7 +541,7 @@ export class PlazaPresenceController {
     }
     if (res.overCapacityUserIds.includes(this.self.userId)) {
       // 채널을 닫아 즉시 퇴장하고, 잠시 뒤 새 연결로 다시 시도 (새 joinedAt → 뒤 순번)
-      this.closeChannel();
+      void this.closeChannel();
       this.phase = "waiting";
       this.update({ connection: "full" });
       const gen = this.generation;

@@ -19,6 +19,9 @@ const MESSAGES_TABLE = "messages";
 const table = (supabase: AppSupabase, name: string): any =>
   supabase.from(name as any);
 
+const rpc = (supabase: AppSupabase, fn: string, args: Record<string, unknown>): any =>
+  (supabase as any).rpc(fn, args);
+
 export async function fetchRecruitPostsWithMeta(
   supabase: AppSupabase
 ): Promise<RecruitPostWithMeta[]> {
@@ -141,87 +144,28 @@ export async function leaveRecruitPost(
 }
 
 /**
- * 인원 충족 시 rooms / room_members 생성(중복 방지) 및 recruit_posts 갱신
+ * 인원 충족 시 rooms / room_members 생성 및 recruit_posts 갱신을 단일 트랜잭션(RPC)으로 처리
  */
 export async function confirmRecruitAndCreateRoom(
   supabase: AppSupabase,
   postId: string
 ): Promise<{ roomId: string; alreadyConfirmed: boolean }> {
-  const { data: postData, error: postError } = await table(supabase, "recruit_posts")
-    .select("*")
-    .eq("id", postId)
-    .single();
+  const { data, error } = await rpc(supabase, "confirm_recruit_and_create_room_atomic", {
+    p_post_id: postId,
+  });
 
-  if (postError) throw postError;
-  const post = postData as RecruitPost;
+  if (error) throw error;
 
-  if (post.room_id) {
-    return { roomId: post.room_id, alreadyConfirmed: true };
+  const row = Array.isArray(data) ? data[0] : data;
+  const roomId = row?.room_id ?? row?.roomId;
+  if (typeof roomId !== "string" || !roomId) {
+    throw new Error("확정된 팀플 방 ID를 받지 못했습니다.");
   }
 
-  const { data: memberData, error: memberError } = await table(
-    supabase,
-    "recruit_members"
-  )
-    .select("user_id")
-    .eq("post_id", postId);
-
-  if (memberError) throw memberError;
-
-  const participantIds = Array.from(
-    new Set([
-      post.author_id,
-      ...((memberData ?? []) as { user_id: string }[]).map((m) => m.user_id),
-    ])
-  );
-
-  const { data: roomData, error: roomError } = await table(supabase, ROOMS_TABLE)
-    .insert({
-      name: `${post.team_name} · ${post.project_title}`,
-      type: "team",
-      created_by: post.author_id,
-    })
-    .select("*")
-    .single();
-
-  if (roomError) throw roomError;
-  const room = roomData as TeamRoom;
-
-  const memberRows = participantIds.map((userId) => ({
-    room_id: room.id,
-    user_id: userId,
-    role: userId === post.author_id ? "owner" : "member",
-  }));
-
-  const { error: tmError } = await table(supabase, ROOM_MEMBERS_TABLE).upsert(
-    memberRows,
-    { onConflict: "room_id,user_id", ignoreDuplicates: true }
-  );
-  if (tmError) throw tmError;
-
-  const { data: updated, error: updateError } = await table(
-    supabase,
-    "recruit_posts"
-  )
-    .update({ status: "confirmed", room_id: room.id })
-    .eq("id", postId)
-    .is("room_id", null)
-    .select("room_id")
-    .maybeSingle();
-
-  if (updateError) throw updateError;
-
-  if (!updated) {
-    const { data: latest } = await table(supabase, "recruit_posts")
-      .select("room_id")
-      .eq("id", postId)
-      .single();
-    if (latest?.room_id) {
-      return { roomId: latest.room_id, alreadyConfirmed: true };
-    }
-  }
-
-  return { roomId: room.id, alreadyConfirmed: false };
+  return {
+    roomId,
+    alreadyConfirmed: Boolean(row?.already_confirmed ?? row?.alreadyConfirmed ?? false),
+  };
 }
 
 export async function checkTeamMembership(
@@ -309,22 +253,16 @@ export async function fetchTeamRoomDetail(
 }
 
 /**
- * 모집글 삭제 (작성자 본인만 가능; RLS + authorId 이중 가드)
+ * 모집글 삭제 (작성자 + status='open' 검증 및 하위 삭제를 단일 트랜잭션(RPC)으로 처리)
  */
 export async function deleteRecruitPost(
   supabase: AppSupabase,
   postId: string,
-  authorId: string
+  _authorId?: string
 ): Promise<void> {
-  const { error: membersError } = await table(supabase, "recruit_members")
-    .delete()
-    .eq("post_id", postId);
-  if (membersError) throw membersError;
-
-  const { error } = await table(supabase, "recruit_posts")
-    .delete()
-    .eq("id", postId)
-    .eq("author_id", authorId);
+  const { error } = await rpc(supabase, "delete_recruit_post_atomic", {
+    p_post_id: postId,
+  });
   if (error) throw error;
 }
 

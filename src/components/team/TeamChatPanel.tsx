@@ -43,17 +43,38 @@ export default function TeamChatPanel({
     const channel = supabase
       .channel(`team:${roomId}`)
       .on("broadcast", { event: "chat" }, ({ payload }) => {
-        const incoming = payload as TeamMessage;
+        const incoming = payload as Partial<TeamMessage> | null | undefined;
         if (
-          typeof incoming?.id !== "string" ||
+          !incoming ||
+          typeof incoming.id !== "string" ||
           typeof incoming.sender_id !== "string" ||
           typeof incoming.content !== "string"
         ) {
           return;
         }
+
+        const hasValidNickname =
+          incoming.sender_nickname === undefined ||
+          incoming.sender_nickname === null ||
+          typeof incoming.sender_nickname === "string";
+        const hasValidDepartment =
+          incoming.sender_department === undefined ||
+          incoming.sender_department === null ||
+          typeof incoming.sender_department === "string";
+
+        if (!hasValidNickname || !hasValidDepartment) {
+          return;
+        }
+
+        const normalized: TeamMessage = {
+          ...(incoming as TeamMessage),
+          sender_nickname: incoming.sender_nickname ?? null,
+          sender_department: incoming.sender_department ?? null,
+        };
+
         setMessages((prev) => {
-          if (prev.some((m) => m.id === incoming.id)) return prev;
-          return [...prev, incoming];
+          if (prev.some((m) => m.id === normalized.id)) return prev;
+          return [...prev, normalized];
         });
       })
       .subscribe();
