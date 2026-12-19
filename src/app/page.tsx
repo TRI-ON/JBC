@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import PlazaScene from "@/components/plaza/PlazaScene";
+import RecruitBoard from "@/components/team/RecruitBoard";
 import { UI_BUTTON_BG, UI_ACCENT, UI_ACCENT_TEXT } from "@/constants/plaza";
 import {
   PlazaActionError,
@@ -32,6 +33,7 @@ export default function HomePage() {
   const router = useRouter();
   const [self, setSelf] = useState<PlazaSelf | null>(null);
   const [loadError, setLoadError] = useState(false);
+  const [boardOpen, setBoardOpen] = useState(false);
 
   // 로그인 사용자 + 프로필(닉네임·학과). 없으면 로그인 화면으로
   useEffect(() => {
@@ -61,12 +63,25 @@ export default function HomePage() {
         router.replace("/login");
         return;
       }
-      setSelf({ userId: user.id, nickname, department: profile?.department ?? null });
+      setSelf({
+        userId: user.id,
+        nickname,
+        department: profile?.department ?? null,
+      });
     })();
     return () => {
       cancelled = true;
     };
   }, [router]);
+
+  useEffect(() => {
+    if (!boardOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setBoardOpen(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [boardOpen]);
 
   const plaza = usePlazaPresence(SERVER_ID, self);
 
@@ -160,17 +175,28 @@ export default function HomePage() {
         canChat={plaza.canChat}
       />
 
-      {/* 인원 (좌상단). 위쪽 가운데는 응원 토스트 자리 */}
-      <div
-        className="pointer-events-none absolute left-3 top-[max(0.75rem,env(safe-area-inset-top))] z-[10000] rounded-full px-3 py-1.5 text-sm font-medium text-white backdrop-blur"
-        style={{ background: UI_BUTTON_BG }}
-        aria-live="polite"
-      >
-        {plaza.connection === "connecting"
-          ? "접속 중…"
-          : plaza.connection === "reconnecting"
-            ? "다시 연결 중…"
-            : `${plaza.count} / ${plaza.capacity}`}
+      {/* 인원 (좌상단) + 팀원 모집 버튼. 위쪽 가운데는 응원 토스트 자리 */}
+      <div className="absolute left-3 top-[max(0.75rem,env(safe-area-inset-top))] z-[10000] flex items-center gap-2">
+        <div
+          className="pointer-events-none rounded-full px-3 py-1.5 text-sm font-medium text-white backdrop-blur"
+          style={{ background: UI_BUTTON_BG }}
+          aria-live="polite"
+        >
+          {plaza.connection === "connecting"
+            ? "접속 중…"
+            : plaza.connection === "reconnecting"
+              ? "다시 연결 중…"
+              : `${plaza.count} / ${plaza.capacity}`}
+        </div>
+
+        <button
+          type="button"
+          onClick={() => setBoardOpen((v) => !v)}
+          className="rounded-full px-3.5 py-1.5 text-sm font-medium text-white shadow-md backdrop-blur transition hover:opacity-95"
+          style={{ background: UI_ACCENT, color: UI_ACCENT_TEXT }}
+        >
+          {boardOpen ? "모집판 닫기" : "팀원 모집"}
+        </button>
       </div>
 
       {/* 안내 토스트: 하단 상태 버튼(앉아 있으면 채팅 입력창) 바로 위 */}
@@ -190,6 +216,37 @@ export default function HomePage() {
           >
             {toast.text}
           </span>
+        </div>
+      )}
+
+      {/* 모집판 모달 */}
+      {boardOpen && self && (
+        <div
+          className="fixed inset-0 z-[200000] flex items-center justify-center bg-black/45 p-4 backdrop-blur-[2px]"
+          onClick={() => setBoardOpen(false)}
+        >
+          <div
+            className="max-h-[85vh] w-full max-w-4xl overflow-y-auto rounded-2xl border border-neutral-200 bg-white p-6 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="mb-4 flex items-center justify-between border-b border-neutral-100 pb-3">
+              <div>
+                <h2 className="text-base font-bold text-neutral-900">팀원 모집</h2>
+                <p className="text-xs text-neutral-500">
+                  공지 등록 및 참가 신청이 가능합니다.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setBoardOpen(false)}
+                className="rounded-lg px-2.5 py-1 text-xs font-medium text-neutral-600 hover:bg-neutral-100"
+              >
+                닫기 (ESC)
+              </button>
+            </div>
+
+            <RecruitBoard currentUserId={self.userId} />
+          </div>
         </div>
       )}
 
